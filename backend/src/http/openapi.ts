@@ -51,7 +51,7 @@ function operation(route: RouteDefinition): Json {
   return {
     tags: [route.tag],
     summary: route.summary,
-    description: `Access: ${{ PUBLIC: 'public', ANY: 'any signed-in user', ADMIN: 'administrator', MANDAL_PRESIDENT: 'mandal president' }[route.access]}.`,
+    description: `Access: ${{ PUBLIC: 'public', ANY: 'any signed-in user', ADMIN: 'administrator', MANDAL_PRESIDENT: 'mandal member' }[route.access]}.`,
     security: protectedRoute ? [{ bearer: [] }] : [],
     parameters: [
       ...parameters(route.params, 'path'),

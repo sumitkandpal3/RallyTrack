@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db.ts';
-import { admin, as, campaign, president, type Session, submit, submitted, upload, photo } from './support/world.ts';
+import { admin, as, campaign, member, type Session, submit, submitted, upload, photo } from './support/world.ts';
 
 let boss: Session;
 let a: Session;
@@ -10,8 +10,8 @@ let shared: string;
 
 beforeAll(async () => {
   boss = await admin();
-  a = await president();
-  b = await president();
+  a = await member();
+  b = await member();
   shared = await campaign([a, b]);
 });
 
@@ -28,9 +28,9 @@ describe('role permissions', () => {
         const call = method as 'get' | 'post' | 'patch' | 'delete';
         expect((await as(null)[call](url)).status, `${method} ${path} without login`).toBe(401);
         if (operation.description.includes('administrator')) {
-          expect((await as(a)[call](url)).status, `${method} ${path} as president`).toBe(403);
+          expect((await as(a)[call](url)).status, `${method} ${path} as member`).toBe(403);
         }
-        if (operation.description.includes('mandal president')) {
+        if (operation.description.includes('mandal member')) {
           expect((await as(boss)[call](url)).status, `${method} ${path} as admin`).toBe(403);
         }
         checked++;
@@ -52,7 +52,16 @@ describe('role permissions', () => {
     expect((await as(a).get('/submissions').expect(200)).body.meta.total).toBe(1);
   });
 
-  it('tells a president about a duplicate without revealing whose it is', async () => {
+  it('hides entries from other members of the same mandal', async () => {
+    const two = await member(a.mandalId);
+    const id = await campaign([a, two]);
+    const entry = await submitted(two, id, 'UK04PA0009');
+    await as(a).get(`/submissions/${entry.id}`).expect(404);
+    await as(a).patch(`/submissions/${entry.id}`).send({ version: 1, remarks: 'x' }).expect(404);
+    expect((await as(a).get(`/submissions?campaignId=${id}`).expect(200)).body.meta.total).toBe(0);
+  });
+
+  it('tells a member about a duplicate without revealing whose it is', async () => {
     await submitted(a, shared, 'UK04PA0002');
     const res = await submit(b, shared, 'UK04PA0002');
     expect(res.status).toBe(409);
@@ -62,7 +71,7 @@ describe('role permissions', () => {
   });
 
   it('keeps old entries from someone who moved to another mandal', async () => {
-    const mover = await president();
+    const mover = await member();
     const id = await campaign([mover]);
     const entry = await submitted(mover, id, 'UK04PA0003');
     const mandal = await db.mandal.create({ data: { name: 'Destination' } });
@@ -87,8 +96,8 @@ describe('campaign isolation', () => {
     }
   });
 
-  it('shows presidents only their active campaigns, without other mandals or totals', async () => {
-    const p = await president();
+  it('shows members only their active campaigns, without other mandals or totals', async () => {
+    const p = await member();
     const id = await campaign([p]);
     await campaign([p], 'COMPLETED');
     await campaign([b]);

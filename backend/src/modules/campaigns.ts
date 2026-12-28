@@ -7,7 +7,7 @@ import { route } from '../http/route.ts';
 import { idParams, namedHi, optionalText, pageQuery, skipTake, text } from '../http/schemas.ts';
 import { removeCampaignImages } from '../lib/storage.ts';
 
-/** Fields a mandal president may see. */
+/** Fields a mandal member may see. */
 const campaignView = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -68,8 +68,8 @@ async function loadDetail(id: string) {
   return { ...toAdminView(row), mandals: row.mandals.map((m) => m.mandal) };
 }
 
-/** What a mandal president may reach: active campaigns their mandal is assigned to. */
-export const openToPresident = (user: AuthUser) =>
+/** What a mandal member may reach: active campaigns their mandal is assigned to. */
+export const openToMember = (user: AuthUser) =>
   ({ status: 'ACTIVE', mandals: { some: { mandalId: user.mandalId ?? '' } } }) as const;
 
 const date = z.iso.date().transform((d) => new Date(`${d}T00:00:00.000Z`));
@@ -86,7 +86,7 @@ export const campaignRoutes = [
     method: 'get',
     path: '/campaigns',
     tag: 'Campaigns',
-    summary: 'List campaigns; mandal presidents see only their active ones',
+    summary: 'List campaigns; mandal members see only their active ones',
     access: 'ANY',
     paginated: true,
     query: z.object({ ...pageQuery(100, 50), status: z.enum(CampaignStatus).optional() }),
@@ -95,7 +95,7 @@ export const campaignRoutes = [
     handler: async ({ user, query }) => {
       const isAdmin = user.role === 'ADMIN';
       const where = {
-        AND: [isAdmin ? {} : openToPresident(user), query.status ? { status: query.status } : {}],
+        AND: [isAdmin ? {} : openToMember(user), query.status ? { status: query.status } : {}],
       };
       const [rows, total] = await Promise.all([
         db.campaign.findMany({

@@ -13,6 +13,7 @@ import 'package:rallytrack/data/models.dart';
 import 'package:rallytrack/features/president/camera.dart';
 import 'package:rallytrack/features/president/locator.dart';
 import 'package:rallytrack/features/president/plate_reader.dart';
+import 'package:rallytrack/features/shared/home_screen.dart';
 import 'package:geocoding/geocoding.dart' show Placemark;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -96,7 +97,7 @@ void main() {
     '/auth/login' || '/auth/refresh' => ok(sessionJson(1, admin: admin)),
     '/auth/logout' => ok(null),
     '/campaigns' => page([campaignJson]),
-    '/campaigns/c1/summary' => ok(summaryJson),
+    '/campaigns/c1/summary' => ok(summaryJson(admin: admin)),
     '/submissions' => page([submissionJson()]),
     '/submissions/s1' when c.method == 'DELETE' => ok(null),
     '/submissions/s1' => ok({
@@ -159,28 +160,92 @@ void main() {
     correct = true;
     await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
-    expect(find.text('Vehicles registered'), findsOneWidget);
+    expect(find.text('Vehicles registered by you'), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(3));
   });
 
-  for (final admin in [false, true]) {
-    testWidgets('home shows two figures and one bar per president, nothing else (admin: $admin)', (tester) async {
-      await start(tester, admin: admin);
-      final texts = tester
-          .widgetList<Text>(find.descendant(of: find.byType(ListView), matching: find.byType(Text)))
-          .map((t) => t.data);
-      expect(texts, [
-        '12', 'Vehicles registered', //
-        '3', 'Mandal presidents', //
-        'Sunita', '8', 'Ramesh', '4', 'Mohan', '0',
-      ]);
-      final bars = tester.widgetList<FractionallySizedBox>(
-        find.descendant(of: find.byType(ListView), matching: find.byType(FractionallySizedBox)),
-      );
-      expect(bars.map((b) => b.widthFactor), [1, 0.5, 0]);
-      expect(find.text('Add Vehicle'), admin ? findsNothing : findsOneWidget);
-    });
-  }
+  List<String?> homeTexts(WidgetTester tester) => tester
+      .widgetList<Text>(find.descendant(of: find.byType(ListView), matching: find.byType(Text)))
+      .map((t) => t.data)
+      .toList();
+
+  testWidgets('a member sees only their own number at home', (tester) async {
+    await start(tester);
+    expect(homeTexts(tester), ['3', 'Vehicles registered by you']);
+    expect(find.text('Add Vehicle'), findsOneWidget);
+  });
+
+  testWidgets('the administrator sees vehicles per mandal as a pie and per member as bars', (tester) async {
+    await start(tester, admin: true);
+    expect(homeTexts(tester), [
+      '12', 'Vehicles registered', //
+      '2', 'Mandals', 'Haldwani', '9', '75%', 'Ramnagar', '3', '25%', //
+      '4', 'Mandal members', //
+      'Sunita', '6', 'Haldwani', 'Ramesh', '3', 'Haldwani', 'Mohan', '3', 'Ramnagar', 'Kavita', '0', 'Ramnagar',
+    ]);
+    final pie = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((p) => p.painter)
+        .whereType<PiePainter>()
+        .single;
+    expect(pie.values, [9, 3]);
+    final bars = tester.widgetList<FractionallySizedBox>(
+      find.descendant(of: find.byType(ListView), matching: find.byType(FractionallySizedBox)),
+    );
+    expect(bars.map((b) => b.widthFactor), [1, 0.5, 0.5, 0]);
+    expect(find.text('Add Vehicle'), findsNothing);
+  });
+
+  testWidgets('a mandal and its members can be added from the campaign form', (tester) async {
+    final mandals = [mandalJson('m1', 'Haldwani', members: 1)];
+    final server = await start(
+      tester,
+      admin: true,
+      server: FakeServer((c) {
+        if (c.path == '/mandals' && c.method == 'POST') {
+          mandals.add(mandalJson('m2', (c.body! as Map)['name'] as String));
+          return ok(mandals.last);
+        }
+        if (c.path == '/mandals') return page(mandals);
+        if (c.method == 'POST' && !c.path.startsWith('/auth')) return ok(<String, Object?>{});
+        return answer(c, admin: true);
+      }),
+    );
+    Finder field(String label) => find.widgetWithText(TextFormField, label);
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Campaigns'));
+    await tap(find.text('New campaign'));
+    await tester.enterText(field('Campaign name'), 'Rally');
+    await tester.enterText(field('Venue'), 'Ground');
+    await tap(find.text('Date'));
+    await tap(find.text('OK'));
+
+    await tap(find.text('New mandal'));
+    await tester.enterText(field('Name in English'), 'Ramnagar');
+    await tap(find.text('Save'));
+    expect(find.text('1 selected'), findsOneWidget);
+
+    await tap(find.text('New mandal member'));
+    await tester.enterText(field('Full name'), 'Mohan');
+    await tester.enterText(field('Username'), 'mohan');
+    await tester.enterText(field('Password'), 'long enough');
+    await tap(find.text('Save'));
+    expect(server.to('/users').singleWhere((c) => c.method == 'POST').body, containsPair('mandalId', 'm2'));
+
+    expect(find.text('Rally'), findsOneWidget, reason: 'what was typed stays');
+    // The confirmation covers the button for a moment.
+    await tester.pump(const Duration(seconds: 5));
+    await tap(find.text('Save'));
+    final sent = server.to('/campaigns').singleWhere((c) => c.method == 'POST').body! as Map;
+    expect(sent['name'], 'Rally');
+    expect(sent['mandalIds'], ['m2']);
+  });
 
   testWidgets('home lets someone with several campaigns switch in the title', (tester) async {
     await start(
@@ -575,7 +640,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     online = false;
-    await tester.fling(find.text('Vehicles registered'), const Offset(0, 400), 1000);
+    await tester.fling(find.text('Vehicles registered by you'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add Vehicle'));
     await tester.pumpAndSettle();

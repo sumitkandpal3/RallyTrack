@@ -32,7 +32,7 @@ class RallyTrackApp extends ConsumerWidget {
           ? LoginScreen(sessionEnded: session.value?.ended ?? false)
           : user.isAdmin
           ? const _Tabs.admin()
-          : const _Tabs.president(),
+          : const _Tabs.member(),
     );
     return ProviderScope(
       // A new key per user discards every open screen on login and logout.
@@ -45,7 +45,7 @@ class RallyTrackApp extends ConsumerWidget {
 
 class _Tabs extends StatefulWidget {
   const _Tabs.admin() : isAdmin = true;
-  const _Tabs.president() : isAdmin = false;
+  const _Tabs.member() : isAdmin = false;
   final bool isAdmin;
 
   @override

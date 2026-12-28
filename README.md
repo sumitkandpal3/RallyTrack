@@ -1,6 +1,6 @@
 # RallyTrack
 
-Campaign vehicle records: mandal presidents photograph and register vehicles. There is no
+Campaign vehicle records: mandal members photograph and register vehicles. There is no
 approval step. Everything is stored on your own server.
 
 | Folder | Contents |
@@ -15,16 +15,18 @@ Guides: [deployment and backups](infrastructure/DEPLOYMENT.md) · [app builds](m
 
 ## Rules worth knowing
 
-**Home page.** The number of registered vehicles, the number of mandal presidents, and one bar
-per president, for the campaign named at the top. Administrators and presidents see the same
-page, so presidents see each other's names and counts, but never each other's vehicles.
+**Home page.** For the campaign named at the top. Administrators see the number of registered
+vehicles, the mandals with a pie chart of their vehicles, and the members with one bar each. A
+vehicle stays with the mandal it was registered for, even if its member moves to another one.
+Members see only how many vehicles they registered themselves; the server sends them nothing
+about anyone else.
 
 **Duplicates.** A vehicle can be registered once per campaign, across all mandals. A second
 attempt is refused with a message. Spaces, hyphens and leading zeros do not matter: `UK4AB12`
 equals `UK04 AB 0012`. A database lock and a unique index make this hold even when mandals
 submit at the same moment. Other campaigns are independent.
 
-**Corrections.** Presidents can correct their own entries while the campaign is active.
+**Corrections.** Members can correct their own entries while the campaign is active.
 Administrators can correct a number or vehicle type, or remove an entry. A removed entry is
 hidden, no longer counts, and frees its number; its record stays in the database (status
 `REJECTED`) until the campaign is deleted. Every change is kept in a history.
@@ -34,7 +36,7 @@ twice, its number format is unusual, or it has more than twice the expected pass
 registered either way.
 
 **Number plates.** The app reads the vehicle number from the photograph on the phone itself,
-without a connection, and fills it in. The president checks it and can correct it; the number
+without a connection, and fills it in. The member checks it and can correct it; the number
 as submitted is the one checked for duplicates. If nothing can be read, it is typed as before.
 
 **Where and when a photograph was taken.** The app reads the phone's position once, right
@@ -57,7 +59,9 @@ be falsified without the system noticing: they support a decision and prove noth
 Only administrators and the person who took a photograph can see its location, and only by
 opening the entry. Lists never contain coordinates.
 
-**One active president per mandal.** Deactivate the old account before creating a new one.
+**Members.** A mandal can have any number of members, each with their own account. The database
+and API still call this role `MANDAL_PRESIDENT`, its first name. New mandals and members can also
+be added from the campaign form, which then assigns the mandal to that campaign when it is saved.
 Administrator accounts exist only through the server's command line.
 
 **Data retention.** Once a campaign is completed, its administrator page can delete the

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,7 +13,8 @@ import '../../widgets/common.dart';
 import '../president/camera.dart';
 import '../president/entry_screen.dart';
 
-/// The same page for everyone; mandal presidents can also add a vehicle here.
+/// Administrators see the whole campaign; mandal members see their own number and
+/// can add a vehicle.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -134,7 +136,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         AsyncView(
                           value: ref.watch(summaryProvider(campaign.id)),
                           onRetry: () => ref.invalidate(summaryProvider(campaign.id)),
-                          builder: _Summary.new,
+                          builder: (summary) => user.isAdmin
+                              ? _CampaignFigures(summary)
+                              : Card(child: _Figure(summary.vehicles, l.myVehiclesRegistered)),
                         ),
                       ],
                     ),
@@ -193,37 +197,43 @@ class _DraftCard extends StatelessWidget {
   );
 }
 
-/// Two figures and one chart. Everything else is on the other tabs.
-class _Summary extends StatelessWidget {
-  const _Summary(this.summary);
+class _CampaignFigures extends StatelessWidget {
+  const _CampaignFigures(this.summary);
   final CampaignSummary summary;
 
   @override
   Widget build(BuildContext context) {
-    final presidents = summary.presidents;
+    final CampaignSummary(:mandals, :members) = summary;
+    Widget section(int count, String label, Widget? chart) => Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Figure(count, label),
+          if (chart != null)
+            Padding(padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.l), child: chart),
+        ],
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(child: _figure(context, summary.vehicles, context.l.vehiclesRegistered)),
+        section(summary.vehicles, context.l.vehiclesRegistered, null),
         const SizedBox(height: Gap.m),
-        Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _figure(context, presidents.length, context.l.presidents),
-              if (presidents.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.l),
-                  child: _PresidentChart(presidents),
-                ),
-            ],
-          ),
-        ),
+        section(mandals.length, context.l.mandals, mandals.isEmpty ? null : _MandalChart(mandals)),
+        const SizedBox(height: Gap.m),
+        section(members.length, context.l.members, members.isEmpty ? null : _MemberChart(members)),
       ],
     );
   }
+}
 
-  static Widget _figure(BuildContext context, int value, String label) => MergeSemantics(
+class _Figure extends StatelessWidget {
+  const _Figure(this.value, this.label);
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
     child: Padding(
       padding: const EdgeInsets.all(Gap.l),
       child: Column(
@@ -240,18 +250,113 @@ class _Summary extends StatelessWidget {
   );
 }
 
-/// One bar per president, longest first. Lengths share a scale that starts at zero.
-class _PresidentChart extends StatelessWidget {
-  const _PresidentChart(this.presidents);
-  final List<({String name, int vehicles})> presidents;
+/// A pie with one slice per mandal, and a list that gives every slice its name,
+/// count and share.
+class _MandalChart extends StatelessWidget {
+  const _MandalChart(this.mandals);
+  final List<({LocalName name, int vehicles})> mandals;
 
   @override
   Widget build(BuildContext context) {
-    final most = presidents.map((p) => p.vehicles).reduce(max);
+    final total = mandals.fold(0, (sum, m) => sum + m.vehicles);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final p in presidents)
+        if (total > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Gap.s),
+            child: Center(
+              child: SizedBox.square(
+                dimension: 200,
+                child: CustomPaint(painter: PiePainter([for (final m in mandals) m.vehicles])),
+              ),
+            ),
+          ),
+        for (final (i, m) in mandals.indexed)
+          Padding(
+            padding: const EdgeInsets.only(top: Gap.m),
+            child: MergeSemantics(
+              child: Row(
+                children: [
+                  Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(color: AppColors.slice(i), borderRadius: BorderRadius.circular(4)),
+                  ),
+                  const SizedBox(width: Gap.m),
+                  Expanded(child: Text(context.nameOf(m.name), style: context.text.bodyLarge)),
+                  const SizedBox(width: Gap.m),
+                  Text(
+                    context.number(m.vehicles),
+                    style: context.text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  if (total > 0)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(52)),
+                      child: Text(
+                        _share(m.vehicles, total),
+                        textAlign: TextAlign.end,
+                        style: context.text.bodyMedium?.copyWith(color: AppColors.textMuted),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  static String _share(int vehicles, int total) {
+    final percent = vehicles * 100 / total;
+    return percent > 0 && percent < 1 ? '<1%' : '${percent.round()}%';
+  }
+}
+
+/// Slices run clockwise from the top in the given order.
+class PiePainter extends CustomPainter {
+  const PiePainter(this.values);
+  final List<int> values;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = values.fold(0, (sum, v) => sum + v);
+    final circle = Offset.zero & size;
+    final fill = Paint()..isAntiAlias = true;
+    final gap = Paint()
+      ..color = AppColors.surface
+      ..strokeWidth = 2;
+    final edges = <double>[];
+    var from = -pi / 2;
+    for (final (i, value) in values.indexed) {
+      if (value == 0) continue;
+      final sweep = 2 * pi * value / total;
+      canvas.drawArc(circle, from, sweep, true, fill..color = AppColors.slice(i));
+      edges.add(from);
+      from += sweep;
+    }
+    if (edges.length < 2) return;
+    for (final angle in edges) {
+      canvas.drawLine(circle.center, circle.center + Offset.fromDirection(angle, size.width / 2 + 1), gap);
+    }
+  }
+
+  @override
+  bool shouldRepaint(PiePainter old) => !listEquals(old.values, values);
+}
+
+/// One bar per member, longest first. Lengths share a scale that starts at zero.
+class _MemberChart extends StatelessWidget {
+  const _MemberChart(this.members);
+  final List<({String name, LocalName mandal, int vehicles})> members;
+
+  @override
+  Widget build(BuildContext context) {
+    final most = members.map((m) => m.vehicles).reduce(max);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final m in members)
           Padding(
             padding: const EdgeInsets.only(top: Gap.l),
             child: MergeSemantics(
@@ -260,18 +365,22 @@ class _PresidentChart extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(p.name, style: context.text.bodyLarge)),
+                      Expanded(child: Text(m.name, style: context.text.bodyLarge)),
                       const SizedBox(width: Gap.m),
                       Text(
-                        context.number(p.vehicles),
+                        context.number(m.vehicles),
                         style: context.text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
+                  Text(
+                    context.nameOf(m.mandal),
+                    style: context.text.bodyMedium?.copyWith(color: AppColors.textMuted),
+                  ),
                   const SizedBox(height: 6),
                   FractionallySizedBox(
                     alignment: Alignment.centerLeft,
-                    widthFactor: most == 0 ? 0 : p.vehicles / most,
+                    widthFactor: most == 0 ? 0 : m.vehicles / most,
                     child: Container(
                       height: 14,
                       decoration: const BoxDecoration(

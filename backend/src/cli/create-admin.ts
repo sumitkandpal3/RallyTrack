@@ -43,7 +43,7 @@ const mobile = values.mobile ? normalizeMobile(values.mobile) : undefined;
 if (mobile === null) fail('--mobile must be a 10-digit Indian mobile number.');
 
 const existing = await db.user.findUnique({ where: { username } });
-if (existing && existing.role !== 'ADMIN') fail('That username belongs to a mandal president.');
+if (existing && existing.role !== 'ADMIN') fail('That username belongs to a mandal member.');
 if (!existing && !values.name?.trim()) fail('Give --name for a new administrator.');
 
 const password = process.env.ADMIN_PASSWORD ?? (await askHidden('Password (at least 8 characters): '));

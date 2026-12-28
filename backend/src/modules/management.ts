@@ -20,12 +20,12 @@ import { endAllSessions } from './auth.ts';
 
 const mandalView = namedHi.extend({
   isActive: z.boolean(),
-  president: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  /** Active accounts only. */
+  memberCount: z.number().int(),
 });
 
-const activePresident = {
-  where: { role: 'MANDAL_PRESIDENT', isActive: true },
-  select: { id: true, name: true },
+const withMembers = {
+  _count: { select: { users: { where: { role: 'MANDAL_PRESIDENT', isActive: true } } } },
 } as const;
 
 type MandalRow = {
@@ -33,14 +33,14 @@ type MandalRow = {
   name: string;
   nameHi: string | null;
   isActive: boolean;
-  users: { id: string; name: string }[];
+  _count: { users: number };
 };
-const toMandalView = ({ id, name, nameHi, isActive, users }: MandalRow) => ({
+const toMandalView = ({ id, name, nameHi, isActive, _count }: MandalRow) => ({
   id,
   name,
   nameHi,
   isActive,
-  president: users[0] ?? null,
+  memberCount: _count.users,
 });
 
 function rethrowMandal(error: unknown): never {
@@ -48,9 +48,10 @@ function rethrowMandal(error: unknown): never {
   throw error;
 }
 
-// --- Mandal presidents -----------------------------------------------------
+// --- Mandal members --------------------------------------------------------
+// Stored with the role MANDAL_PRESIDENT, the name it had first.
 
-const presidentView = z.object({
+const memberView = z.object({
   id: z.uuid(),
   name: z.string(),
   username: z.string(),
@@ -60,7 +61,7 @@ const presidentView = z.object({
   createdAt: timestamp,
 });
 
-const presidentSelect = {
+const memberSelect = {
   id: true,
   name: true,
   username: true,
@@ -85,10 +86,7 @@ function parseMobile(value: string | null | undefined): string | null | undefine
   return parsed;
 }
 
-function rethrowPresident(error: unknown): never {
-  if (isUniqueViolation(error, 'uq_active_president_per_mandal')) {
-    throw conflict('MANDAL_HAS_PRESIDENT', 'This mandal already has an active president.');
-  }
+function rethrowMember(error: unknown): never {
   if (isUniqueViolation(error, 'users_mobile_key')) {
     throw conflict('MOBILE_TAKEN', 'Another account already uses this mobile number.');
   }
@@ -104,9 +102,9 @@ async function requireActiveMandal(id: string): Promise<void> {
 }
 
 /** Administrator accounts are managed only from the server's command line. */
-async function requirePresident(id: string): Promise<void> {
+async function requireMember(id: string): Promise<void> {
   const found = await db.user.count({ where: { id, role: 'MANDAL_PRESIDENT' } });
-  if (!found) throw notFound('Mandal president');
+  if (!found) throw notFound('Mandal member');
 }
 
 // --- Vehicle types ---------------------------------------------------------
@@ -155,7 +153,7 @@ export const managementRoutes = [
         db.mandal.findMany({
           where,
           orderBy: { name: 'asc' },
-          include: { users: activePresident },
+          include: withMembers,
           ...skipTake(query),
         }),
         db.mandal.count({ where }),
@@ -174,7 +172,7 @@ export const managementRoutes = [
     response: mandalView,
     handler: async ({ body }) =>
       toMandalView(
-        await db.mandal.create({ data: body, include: { users: activePresident } }).catch(rethrowMandal),
+        await db.mandal.create({ data: body, include: withMembers }).catch(rethrowMandal),
       ),
   }),
   route({
@@ -193,7 +191,7 @@ export const managementRoutes = [
     handler: async ({ params, body }) => {
       if (!(await db.mandal.count({ where: params }))) throw notFound('Mandal');
       const row = await db.mandal
-        .update({ where: params, data: body, include: { users: activePresident } })
+        .update({ where: params, data: body, include: withMembers })
         .catch(rethrowMandal);
       return toMandalView(row);
     },
@@ -203,7 +201,7 @@ export const managementRoutes = [
     method: 'get',
     path: '/users',
     tag: 'Users',
-    summary: 'List mandal presidents',
+    summary: 'List mandal members',
     access: 'ADMIN',
     paginated: true,
     query: z.object({
@@ -211,7 +209,7 @@ export const managementRoutes = [
       search: z.string().max(100).optional(),
       isActive: queryBoolean.optional(),
     }),
-    response: presidentView,
+    response: memberView,
     handler: async ({ query }) => {
       const contains = { contains: query.search ?? '', mode: 'insensitive' } as const;
       const where = {
@@ -224,7 +222,7 @@ export const managementRoutes = [
       const [items, total] = await Promise.all([
         db.user.findMany({
           where,
-          select: presidentSelect,
+          select: memberSelect,
           orderBy: [{ isActive: 'desc' }, { name: 'asc' }, { id: 'asc' }],
           ...skipTake(query),
         }),
@@ -237,7 +235,7 @@ export const managementRoutes = [
     method: 'post',
     path: '/users',
     tag: 'Users',
-    summary: 'Create a mandal president account',
+    summary: 'Create a mandal member account',
     access: 'ADMIN',
     status: 201,
     body: z.object({
@@ -247,7 +245,7 @@ export const managementRoutes = [
       password: passwordSchema,
       mandalId: z.uuid(),
     }),
-    response: presidentView,
+    response: memberView,
     handler: async ({ body }) => {
       await requireActiveMandal(body.mandalId);
       return db.user
@@ -260,16 +258,16 @@ export const managementRoutes = [
             role: 'MANDAL_PRESIDENT',
             passwordHash: await hashPassword(body.password),
           },
-          select: presidentSelect,
+          select: memberSelect,
         })
-        .catch(rethrowPresident);
+        .catch(rethrowMember);
     },
   }),
   route({
     method: 'patch',
     path: '/users/:id',
     tag: 'Users',
-    summary: 'Edit, move, deactivate or reactivate a mandal president',
+    summary: 'Edit, move, deactivate or reactivate a mandal member',
     access: 'ADMIN',
     params: idParams,
     body: z.object({
@@ -279,17 +277,17 @@ export const managementRoutes = [
       mandalId: z.uuid().optional(),
       isActive: z.boolean().optional(),
     }),
-    response: presidentView,
+    response: memberView,
     handler: async ({ params, body }) => {
-      await requirePresident(params.id);
+      await requireMember(params.id);
       if (body.mandalId) await requireActiveMandal(body.mandalId);
       const data = { ...body, mobile: parseMobile(body.mobile) };
       return db
         .$transaction(async (tx) => {
           if (body.isActive === false) await endAllSessions(tx, params.id);
-          return tx.user.update({ where: params, data, select: presidentSelect });
+          return tx.user.update({ where: params, data, select: memberSelect });
         })
-        .catch(rethrowPresident);
+        .catch(rethrowMember);
     },
   }),
   route({
@@ -301,7 +299,7 @@ export const managementRoutes = [
     params: idParams,
     body: z.object({ password: passwordSchema }),
     handler: async ({ params, body }) => {
-      await requirePresident(params.id);
+      await requireMember(params.id);
       const passwordHash = await hashPassword(body.password);
       await db.$transaction(async (tx) => {
         await endAllSessions(tx, params.id);
@@ -314,7 +312,7 @@ export const managementRoutes = [
     method: 'get',
     path: '/vehicle-types',
     tag: 'Vehicle types',
-    summary: 'List vehicle types; mandal presidents see only active ones',
+    summary: 'List vehicle types; mandal members see only active ones',
     access: 'ANY',
     response: z.array(vehicleTypeView),
     handler: ({ user }) =>

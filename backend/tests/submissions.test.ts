@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db.ts';
 import {
-  admin, as, campaign, president, remove, type Session, submit, submitted, typeId, uploaded, upload, photo,
+  admin, as, campaign, member, remove, type Session, submit, submitted, typeId, uploaded, upload, photo,
 } from './support/world.ts';
 
 let boss: Session;
@@ -12,8 +12,8 @@ let id: string;
 
 beforeAll(async () => {
   boss = await admin();
-  a = await president();
-  b = await president();
+  a = await member();
+  b = await member();
   id = await campaign([a, b]);
 });
 
@@ -98,7 +98,7 @@ describe('duplicate vehicles', () => {
   });
 
   it('registers exactly one when mandals submit at the same moment', async () => {
-    const people = [a, b, ...(await Promise.all([president(), president(), president(), president()]))];
+    const people = [a, b, ...(await Promise.all([member(), member(), member(), member()]))];
     const busy = await campaign(people);
     for (let round = 0; round < 3; round++) {
       const images = await Promise.all(people.map((p) => uploaded(p, busy)));
@@ -146,7 +146,7 @@ describe('removing', () => {
     await remove(boss, { id: wrong.id, version: 2 }).expect(404);
   });
 
-  it('refuses when the details changed meanwhile, and for presidents', async () => {
+  it('refuses when the details changed meanwhile, and for members', async () => {
     const entry = await submitted(a, id, 'UK04RA0002');
     await remove(a, entry).expect(403);
     await as(a).patch(`/submissions/${entry.id}`).send({ version: 1, registrationNumber: 'UK04RA0003' }).expect(200);
@@ -184,7 +184,7 @@ describe('corrections', () => {
     expect(await detail(entry)).toMatchObject({ registrationNumber: 'UK04EA0004', version: 1 });
   });
 
-  it('closes for presidents with the campaign', async () => {
+  it('closes for members with the campaign', async () => {
     const own = await campaign([a]);
     const entry = await submitted(a, own, 'UK04EA0007');
     await as(boss).patch(`/campaigns/${own}`).send({ status: 'COMPLETED' }).expect(200);

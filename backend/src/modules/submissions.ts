@@ -122,8 +122,8 @@ async function photoDetail(imageId: string | undefined) {
 /** Everything counts except what an administrator removed. */
 export const registered = { status: { not: 'REJECTED' } } as const satisfies Prisma.VehicleSubmissionWhereInput;
 
-/** Presidents reach only entries they made for the mandal they hold now. */
-const visibleTo = (user: AuthUser): Prisma.VehicleSubmissionWhereInput =>
+/** Members reach only entries they made for the mandal they hold now. */
+export const visibleTo = (user: AuthUser): Prisma.VehicleSubmissionWhereInput =>
   user.role === 'ADMIN' ? registered : { ...registered, submittedById: user.id, mandalId: user.mandalId ?? '' };
 
 async function loadDetail(user: AuthUser, id: string) {
@@ -344,7 +344,7 @@ async function correctSubmission(user: AuthUser, id: string, body: z.output<type
   const found = await db.vehicleSubmission.findFirst({ where: { id, ...visibleTo(user) } });
   if (!found) throw notFound('Vehicle entry');
   if (isAdmin && (body.imageId || body.reportedPassengers !== undefined || body.remarks !== undefined)) {
-    // What the mandal president reported stays theirs.
+    // What the mandal member reported stays theirs.
     throw new ApiError(422, 'NOT_EDITABLE', 'Administrators can correct only the vehicle number and type.');
   }
   const registration = body.registrationNumber ? requireRegistration(body.registrationNumber) : null;
@@ -476,7 +476,7 @@ export const submissionRoutes = [
     method: 'get',
     path: '/submissions',
     tag: 'Vehicle submissions',
-    summary: 'List entries, newest first; mandal presidents see only their own',
+    summary: 'List entries, newest first; mandal members see only their own',
     access: 'ANY',
     paginated: true,
     query: z.object({
@@ -492,7 +492,7 @@ export const submissionRoutes = [
     handler: async ({ user, query }) => {
       const search = query.search?.toUpperCase().replace(/[^A-Z0-9]/g, '');
       const where: Prisma.VehicleSubmissionWhereInput = {
-        // AND keeps a president's own scope even when a mandalId filter is sent.
+        // AND keeps a member's own scope even when a mandalId filter is sent.
         AND: [
           visibleTo(user),
           {

@@ -98,7 +98,14 @@
   "actionCorrectionRequested": "Correction requested",
   "actionAutoFlagged": "Marked as duplicate because another entry was approved",
   "correctNumber": "Correct number or type",
-  "noPresident": "No president",
+  "memberCount": "{count, plural, =0{No members} =1{1 member} other{{count} members}}",
+  "@memberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "noCampaigns": "No campaigns yet",
   "noCampaignsHelp": "Create a campaign to start collecting vehicles.",
   "newCampaign": "New campaign",
@@ -140,7 +147,7 @@
   "deleteCampaign": "Delete campaign",
   "deleteCampaignQuestion": "This permanently deletes the campaign, its vehicles and photographs. Type the campaign name to confirm.",
   "mandals": "Mandals",
-  "presidents": "Mandal presidents",
+  "members": "Mandal members",
   "vehicleTypes": "Vehicle types",
   "myAccount": "My account",
   "newMandal": "New mandal",
@@ -148,8 +155,8 @@
   "nameEnglish": "Name in English",
   "nameHindi": "Name in Hindi",
   "nameHindiOptional": "Name in Hindi (optional)",
-  "newPresident": "New mandal president",
-  "editPresident": "Edit mandal president",
+  "newMember": "New mandal member",
+  "editMember": "Edit mandal member",
   "fullName": "Full name",
   "username": "Username",
   "usernameHelp": "3 to 40 English letters or numbers, starting with a letter",
@@ -201,7 +208,6 @@
   "errorNameMismatch": "The name does not match.",
   "errorMandalExists": "A mandal with this name already exists.",
   "errorMandalUnavailable": "Choose an active mandal.",
-  "errorMandalHasPresident": "This mandal already has an active president.",
   "errorUsernameTaken": "This username is already in use.",
   "errorMobileTaken": "This mobile number is already in use.",
   "errorMobileInvalid": "Enter a valid 10-digit mobile number.",
@@ -265,5 +271,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "myVehiclesRegistered": "Vehicles registered by you"
 }

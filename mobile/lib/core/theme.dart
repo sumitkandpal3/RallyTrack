@@ -16,6 +16,19 @@ abstract final class AppColors {
   static const amberTint = Color(0xFFFDF0D5);
   static const red = Color(0xFFB3261E);
   static const redTint = Color(0xFFFCE8E6);
+
+  /// Neighbours stay distinct for colour-blind readers in this order only.
+  static const _slices = [
+    Color(0xFF257DE0),
+    Color(0xFFF47230),
+    Color(0xFF00B894),
+    Color(0xFFF2A600),
+    Color(0xFFEE7FAC),
+    Color(0xFF008A17),
+  ];
+
+  /// Pie slices by position. Those past the sixth are the smallest and share a grey.
+  static Color slice(int i) => i < _slices.length ? _slices[i] : const Color(0xFF8B93A3);
 }
 
 abstract final class Gap {

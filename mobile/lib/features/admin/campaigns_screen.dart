@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/edit_form.dart';
+import 'management_screen.dart';
 
 class CampaignsScreen extends ConsumerWidget {
   const CampaignsScreen({super.key});
@@ -289,6 +290,14 @@ class _MandalPicker extends ConsumerStatefulWidget {
 }
 
 class _MandalPickerState extends ConsumerState<_MandalPicker> {
+  String? _newest;
+
+  /// Something added from here is meant for this campaign, so its mandal is ticked.
+  void _select(String mandalId) => setState(() {
+    _newest = mandalId;
+    widget.selected.add(mandalId);
+  });
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
@@ -299,7 +308,7 @@ class _MandalPickerState extends ConsumerState<_MandalPicker> {
         builder: (all) {
           final mandals = all.where((m) => m.isActive || widget.selected.contains(m.id)).toList();
           final allSelected = mandals.isNotEmpty && mandals.every((m) => widget.selected.contains(m.id));
-          return ExpansionTile(
+          final list = ExpansionTile(
             shape: const Border(),
             initiallyExpanded: mandals.length <= 8,
             title: Text(l.assignedMandals),
@@ -315,12 +324,39 @@ class _MandalPickerState extends ConsumerState<_MandalPicker> {
               for (final m in mandals)
                 CheckboxListTile(
                   title: Text(context.nameOf(m.name)),
-                  subtitle: Text(m.presidentName ?? l.noPresident),
+                  subtitle: Text(l.memberCount(m.memberCount)),
                   value: widget.selected.contains(m.id),
                   onChanged: (on) => setState(() {
                     on! ? widget.selected.add(m.id) : widget.selected.remove(m.id);
                   }),
                 ),
+            ],
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              list,
+              const Divider(),
+              Wrap(
+                children: [
+                  TextButton.icon(
+                    onPressed: () => context.open<void>(MandalForm(null, onCreated: _select)),
+                    icon: const Icon(Icons.add_location_alt_outlined),
+                    label: Text(l.newMandal),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => context.open<void>(
+                      MemberForm(
+                        null,
+                        mandalId: _newest ?? (widget.selected.length == 1 ? widget.selected.first : null),
+                        onCreated: _select,
+                      ),
+                    ),
+                    icon: const Icon(Icons.person_add_alt_1_outlined),
+                    label: Text(l.newMember),
+                  ),
+                ],
+              ),
             ],
           );
         },

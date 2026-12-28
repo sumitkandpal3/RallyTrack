@@ -13,6 +13,7 @@ datasource db {
 
 enum UserRole {
   ADMIN
+  /// A mandal member. The name is from when each mandal had one president.
   MANDAL_PRESIDENT
 }
 
@@ -176,7 +177,7 @@ model VehicleSubmission {
   registrationNumber String           @map("registration_number") @db.VarChar(15)
   /// What duplicates are matched on: UK4AB12 and UK04AB0012 share one key.
   registrationKey    String           @map("registration_key") @db.VarChar(20)
-  /// Entered by the mandal president. Never filled in from the estimate.
+  /// Entered by the mandal member. Never filled in from the estimate.
   reportedPassengers Int?             @map("reported_passengers")
   /// Occupancy setting copied from the vehicle type; frozen once the campaign completes.
   expectedOccupancy  Int              @map("expected_occupancy")

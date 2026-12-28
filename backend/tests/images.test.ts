@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db.ts';
 import { cleanUp } from '../src/jobs/cleanup.ts';
-import { admin, as, campaign, capture, photo, president, type Session, submitted, upload, uploaded } from './support/world.ts';
+import { admin, as, campaign, capture, photo, member, type Session, submitted, upload, uploaded } from './support/world.ts';
 
 let boss: Session;
 let a: Session;
@@ -15,8 +15,8 @@ const folder = (campaignId: string) => path.join(process.env.UPLOAD_DIR as strin
 
 beforeAll(async () => {
   boss = await admin();
-  a = await president();
-  b = await president();
+  a = await member();
+  b = await member();
   id = await campaign([a, b]);
 });
 

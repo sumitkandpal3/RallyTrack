@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { admin, as, campaign, president, type Session, submit, typeId, unique } from './support/world.ts';
+import { admin, as, campaign, member, type Session, submit, typeId, unique } from './support/world.ts';
 
 let boss: Session;
 beforeAll(async () => {
@@ -10,7 +10,7 @@ const person = (mandalId: string, extra: object = {}) => ({
   name: 'Person', username: unique('person'), password: 'long enough', mandalId, ...extra,
 });
 
-describe('mandals and presidents', () => {
+describe('mandals and members', () => {
   it('keeps mandal names unique', async () => {
     await as(boss).post('/mandals').send({ name: 'Haldwani', nameHi: 'हल्द्वानी' }).expect(201);
     const res = await as(boss).post('/mandals').send({ name: 'Haldwani' }).expect(409);
@@ -25,16 +25,21 @@ describe('mandals and presidents', () => {
     const code = async (body: object) => (await as(boss).post('/users').send(body).expect(409)).body.error.code;
     expect(await code(person(two, { username: first.username }))).toBe('USERNAME_TAKEN');
     expect(await code(person(two, { mobile: '9123456789' }))).toBe('MOBILE_TAKEN');
-    expect(await code(person(one))).toBe('MANDAL_HAS_PRESIDENT');
   });
 
-  it('allows a new president once the old one is deactivated, but not both', async () => {
-    const id = await mandal();
-    const old = (await as(boss).post('/users').send(person(id)).expect(201)).body.data;
-    await as(boss).patch(`/users/${old.id}`).send({ isActive: false }).expect(200);
-    await as(boss).post('/users').send(person(id)).expect(201);
-    const res = await as(boss).patch(`/users/${old.id}`).send({ isActive: true }).expect(409);
-    expect(res.body.error.code).toBe('MANDAL_HAS_PRESIDENT');
+  it('puts no limit on the members of a mandal and counts the active ones', async () => {
+    const name = unique('Crowded ');
+    const { id } = (await as(boss).post('/mandals').send({ name }).expect(201)).body.data;
+    const count = async () =>
+      (await as(boss).get(`/mandals?search=${encodeURIComponent(name)}`).expect(200)).body.data[0].memberCount;
+    expect(await count()).toBe(0);
+    const people = [];
+    for (let i = 0; i < 5; i++) people.push((await as(boss).post('/users').send(person(id)).expect(201)).body.data);
+    expect(await count()).toBe(5);
+    await as(boss).patch(`/users/${people[0].id}`).send({ isActive: false }).expect(200);
+    expect(await count()).toBe(4);
+    await as(boss).patch(`/users/${people[0].id}`).send({ isActive: true }).expect(200);
+    expect(await count()).toBe(5);
   });
 
   it('cannot be used to create an administrator', async () => {
@@ -44,7 +49,7 @@ describe('mandals and presidents', () => {
   });
 
   it('stops submissions from a deactivated mandal', async () => {
-    const p = await president();
+    const p = await member();
     const id = await campaign([p]);
     await as(boss).patch(`/mandals/${p.mandalId}`).send({ isActive: false }).expect(200);
     const res = await submit(p, id, 'UK04MA0001', { imageId: '00000000-0000-4000-8000-000000000000' });
@@ -71,8 +76,8 @@ describe('vehicle types', () => {
     expect(body.data[0]).toMatchObject({ code: 'BOLERO', expectedOccupancy: 6 });
   });
 
-  it('hides a deactivated type from presidents and refuses it in new entries', async () => {
-    const p = await president();
+  it('hides a deactivated type from members and refuses it in new entries', async () => {
+    const p = await member();
     const id = await campaign([p]);
     const type = await typeId('INNOVA');
     await as(boss).patch(`/vehicle-types/${type}`).send({ isActive: false }).expect(200);

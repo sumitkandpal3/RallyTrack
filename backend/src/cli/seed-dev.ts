@@ -150,5 +150,5 @@ for (const [i, [person, number, typeCode, reportedPassengers]] of entries.entrie
 
 console.log(`Sample data created. Password for every account: ${password}`);
 console.log('Administrator: admin');
-console.log(`Mandal presidents: ${people.map((p) => p.username).join(', ')}`);
+console.log(`Mandal members: ${people.map((p) => p.username).join(', ')}`);
 await db.$disconnect();

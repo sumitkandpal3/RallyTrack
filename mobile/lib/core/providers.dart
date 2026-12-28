@@ -168,7 +168,7 @@ Future<List<Json>> _savedForOffline(Ref ref, String name, Future<List<Json>> Fun
   }
 }
 
-/// Newest first. For mandal presidents the server returns only open campaigns.
+/// Newest first. For mandal members the server returns only open campaigns.
 final campaignsProvider = FutureProvider.autoDispose<List<Campaign>>((ref) async {
   final api = _live(ref);
   final list = await _savedForOffline(
@@ -231,7 +231,7 @@ final mandalsProvider = FutureProvider.autoDispose<List<Mandal>>((ref) async {
   return page.items.map(Mandal.fromJson).toList();
 });
 
-final presidentsProvider = FutureProvider.autoDispose<List<President>>((ref) async {
+final membersProvider = FutureProvider.autoDispose<List<Member>>((ref) async {
   final api = _live(ref);
   final all = <Json>[];
   for (var page = 1; ; page++) {
@@ -239,7 +239,7 @@ final presidentsProvider = FutureProvider.autoDispose<List<President>>((ref) asy
     all.addAll(result.items);
     if (result.items.isEmpty || all.length >= result.total) break;
   }
-  return all.map(President.fromJson).toList();
+  return all.map(Member.fromJson).toList();
 });
 
 // --- Photographs ---------------------------------------------------------------

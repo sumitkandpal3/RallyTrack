@@ -35,11 +35,12 @@ export async function admin(): Promise<Session> {
   return logIn(username);
 }
 
-export async function president(): Promise<Session> {
-  const mandal = await db.mandal.create({ data: { name: unique('Mandal ') } });
-  const username = unique('president');
+/** A member of a new mandal, or of the given one. */
+export async function member(mandalId?: string): Promise<Session> {
+  mandalId ??= (await db.mandal.create({ data: { name: unique('Mandal ') } })).id;
+  const username = unique('member');
   await db.user.create({
-    data: { name: `Name of ${username}`, username, passwordHash, role: 'MANDAL_PRESIDENT', mandalId: mandal.id },
+    data: { name: `Name of ${username}`, username, passwordHash, role: 'MANDAL_PRESIDENT', mandalId },
   });
   return logIn(username);
 }
@@ -54,7 +55,7 @@ export async function campaign(
       date: new Date('2027-01-15'),
       venue: 'Ground',
       status,
-      mandals: { create: people.map((p) => ({ mandalId: p.mandalId })) },
+      mandals: { create: [...new Set(people.map((p) => p.mandalId))].map((mandalId) => ({ mandalId })) },
     },
   });
   return id;

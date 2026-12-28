@@ -136,13 +136,36 @@ Map<String, Object?> photoJson({Map<String, Object?>? location = locationJson}) 
   'location': location,
 };
 
-const summaryJson = {
-  'vehicles': 12,
-  'presidents': [
-    {'name': 'Sunita', 'vehicles': 8},
-    {'name': 'Ramesh', 'vehicles': 4},
-    {'name': 'Mohan', 'vehicles': 0},
-  ],
+const _haldwani = {'id': 'm1', 'name': 'Haldwani', 'nameHi': 'हल्द्वानी'};
+const _ramnagar = {'id': 'm2', 'name': 'Ramnagar', 'nameHi': 'रामनगर'};
+
+/// As the server answers an administrator, and a member.
+Map<String, Object?> summaryJson({bool admin = false}) => admin
+    ? {
+        'vehicles': 12,
+        'mandals': [
+          {..._haldwani, 'vehicles': 9},
+          {..._ramnagar, 'vehicles': 3},
+        ],
+        'presidents': [
+          {'name': 'Sunita', 'mandal': _haldwani, 'vehicles': 6},
+          {'name': 'Ramesh', 'mandal': _haldwani, 'vehicles': 3},
+          {'name': 'Mohan', 'mandal': _ramnagar, 'vehicles': 3},
+          {'name': 'Kavita', 'mandal': _ramnagar, 'vehicles': 0},
+        ],
+      }
+    : {
+        'vehicles': 3,
+        'presidents': [
+          {'name': 'Ramesh', 'mandal': _haldwani, 'vehicles': 3},
+        ],
+      };
+Map<String, Object?> mandalJson(String id, String name, {int members = 0}) => {
+  'id': id,
+  'name': name,
+  'nameHi': null,
+  'isActive': true,
+  'memberCount': members,
 };
 const campaignJson = {
   'id': 'c1',

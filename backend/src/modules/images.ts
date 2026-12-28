@@ -11,7 +11,7 @@ import { idempotencyKey, route } from '../http/route.ts';
 import { idParams, optionalText, queryBoolean } from '../http/schemas.ts';
 import { processPhoto } from '../lib/photo.ts';
 import { openImage, removeImage, saveImage } from '../lib/storage.ts';
-import { openToPresident } from './campaigns.ts';
+import { openToMember } from './campaigns.ts';
 
 /** Stops one account from filling the disk with photographs it never submits. */
 const MAX_UNUSED_UPLOADS = 30;
@@ -63,7 +63,7 @@ const toView = (i: { id: string; width: number; height: number }) => ({
 });
 
 export async function requireOpenCampaign(user: AuthUser, campaignId: string): Promise<void> {
-  if (await db.campaign.count({ where: { id: campaignId, ...openToPresident(user) } })) return;
+  if (await db.campaign.count({ where: { id: campaignId, ...openToMember(user) } })) return;
   // The same answer for "closed", "not assigned" and "does not exist".
   throw conflict('CAMPAIGN_NOT_OPEN', 'This campaign is not open for your mandal.');
 }
@@ -142,7 +142,7 @@ export const imageRoutes = [
     method: 'get',
     path: '/images/:id',
     tag: 'Photographs',
-    summary: 'Photograph file; mandal presidents can open only their own',
+    summary: 'Photograph file; mandal members can open only their own',
     access: 'ANY',
     params: idParams,
     query: z.object({ size: z.enum(['full', 'thumb']).default('full') }),

@@ -583,11 +583,11 @@ abstract class L10n {
   /// **'Correct number or type'**
   String get correctNumber;
 
-  /// No description provided for @noPresident.
+  /// No description provided for @memberCount.
   ///
   /// In en, this message translates to:
-  /// **'No president'**
-  String get noPresident;
+  /// **'{count, plural, =0{No members} =1{1 member} other{{count} members}}'**
+  String memberCount(int count);
 
   /// No description provided for @noCampaigns.
   ///
@@ -733,11 +733,11 @@ abstract class L10n {
   /// **'Mandals'**
   String get mandals;
 
-  /// No description provided for @presidents.
+  /// No description provided for @members.
   ///
   /// In en, this message translates to:
-  /// **'Mandal presidents'**
-  String get presidents;
+  /// **'Mandal members'**
+  String get members;
 
   /// No description provided for @vehicleTypes.
   ///
@@ -781,17 +781,17 @@ abstract class L10n {
   /// **'Name in Hindi (optional)'**
   String get nameHindiOptional;
 
-  /// No description provided for @newPresident.
+  /// No description provided for @newMember.
   ///
   /// In en, this message translates to:
-  /// **'New mandal president'**
-  String get newPresident;
+  /// **'New mandal member'**
+  String get newMember;
 
-  /// No description provided for @editPresident.
+  /// No description provided for @editMember.
   ///
   /// In en, this message translates to:
-  /// **'Edit mandal president'**
-  String get editPresident;
+  /// **'Edit mandal member'**
+  String get editMember;
 
   /// No description provided for @fullName.
   ///
@@ -1057,12 +1057,6 @@ abstract class L10n {
   /// **'Choose an active mandal.'**
   String get errorMandalUnavailable;
 
-  /// No description provided for @errorMandalHasPresident.
-  ///
-  /// In en, this message translates to:
-  /// **'This mandal already has an active president.'**
-  String get errorMandalHasPresident;
-
   /// No description provided for @errorUsernameTaken.
   ///
   /// In en, this message translates to:
@@ -1302,6 +1296,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Remove vehicle {number}? It will no longer be counted, and its number can be registered again.'**
   String removeVehicleQuestion(String number);
+
+  /// No description provided for @myVehiclesRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicles registered by you'**
+  String get myVehiclesRegistered;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

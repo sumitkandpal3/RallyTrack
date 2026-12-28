@@ -53,7 +53,6 @@ class ApiFailure implements Exception {
     'NAME_MISMATCH' => l.errorNameMismatch,
     'MANDAL_EXISTS' => l.errorMandalExists,
     'MANDAL_NOT_AVAILABLE' => l.errorMandalUnavailable,
-    'MANDAL_HAS_PRESIDENT' => l.errorMandalHasPresident,
     'USERNAME_TAKEN' => l.errorUsernameTaken,
     'MOBILE_TAKEN' => l.errorMobileTaken,
     'INVALID_MOBILE' => l.errorMobileInvalid,

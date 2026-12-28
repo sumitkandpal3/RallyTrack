@@ -270,7 +270,16 @@ class L10nEn extends L10n {
   String get correctNumber => 'Correct number or type';
 
   @override
-  String get noPresident => 'No president';
+  String memberCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count members',
+      one: '1 member',
+      zero: 'No members',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get noCampaigns => 'No campaigns yet';
@@ -354,7 +363,7 @@ class L10nEn extends L10n {
   String get mandals => 'Mandals';
 
   @override
-  String get presidents => 'Mandal presidents';
+  String get members => 'Mandal members';
 
   @override
   String get vehicleTypes => 'Vehicle types';
@@ -378,10 +387,10 @@ class L10nEn extends L10n {
   String get nameHindiOptional => 'Name in Hindi (optional)';
 
   @override
-  String get newPresident => 'New mandal president';
+  String get newMember => 'New mandal member';
 
   @override
-  String get editPresident => 'Edit mandal president';
+  String get editMember => 'Edit mandal member';
 
   @override
   String get fullName => 'Full name';
@@ -524,10 +533,6 @@ class L10nEn extends L10n {
   String get errorMandalUnavailable => 'Choose an active mandal.';
 
   @override
-  String get errorMandalHasPresident =>
-      'This mandal already has an active president.';
-
-  @override
   String get errorUsernameTaken => 'This username is already in use.';
 
   @override
@@ -666,4 +671,7 @@ class L10nEn extends L10n {
   String removeVehicleQuestion(String number) {
     return 'Remove vehicle $number? It will no longer be counted, and its number can be registered again.';
   }
+
+  @override
+  String get myVehiclesRegistered => 'Vehicles registered by you';
 }

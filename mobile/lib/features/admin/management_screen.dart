@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api_client.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -33,7 +34,7 @@ class ManagementScreen extends StatelessWidget {
         padding: const EdgeInsets.all(Gap.l),
         children: [
           item(Icons.location_city_rounded, l.mandals, const _MandalsScreen()),
-          item(Icons.badge_outlined, l.presidents, const _PresidentsScreen()),
+          item(Icons.badge_outlined, l.members, const _MembersScreen()),
           item(Icons.airport_shuttle_outlined, l.vehicleTypes, const _VehicleTypesScreen()),
           item(Icons.person_outline_rounded, l.myAccount, const AccountScreen()),
         ],
@@ -170,25 +171,26 @@ class _MandalsScreen extends ConsumerWidget {
     addLabel: context.l.newMandal,
     value: ref.watch(mandalsProvider),
     onRetry: () => ref.invalidate(mandalsProvider),
-    form: _MandalForm.new,
+    form: MandalForm.new,
     matches: (m) => '${m.name.name} ${m.name.nameHi ?? ''}',
     tile: (m) => (
       title: context.nameOf(m.name),
-      subtitle: m.presidentName ?? context.l.noPresident,
+      subtitle: context.l.memberCount(m.memberCount),
       active: m.isActive,
     ),
   );
 }
 
-class _MandalForm extends ConsumerStatefulWidget {
-  const _MandalForm(this.mandal);
+class MandalForm extends ConsumerStatefulWidget {
+  const MandalForm(this.mandal, {super.key, this.onCreated});
   final Mandal? mandal;
+  final ValueChanged<String>? onCreated;
 
   @override
-  ConsumerState<_MandalForm> createState() => _MandalFormState();
+  ConsumerState<MandalForm> createState() => MandalFormState();
 }
 
-class _MandalFormState extends ConsumerState<_MandalForm> {
+class MandalFormState extends ConsumerState<MandalForm> {
   late final _name = TextEditingController(text: widget.mandal?.name.name);
   late final _nameHi = TextEditingController(text: widget.mandal?.name.nameHi);
   late bool _active = widget.mandal?.isActive ?? true;
@@ -206,12 +208,15 @@ class _MandalFormState extends ConsumerState<_MandalForm> {
     final mandal = widget.mandal;
     return EditForm(
       title: mandal == null ? l.newMandal : l.editMandal,
-      onSave: () {
+      onSave: () async {
         final body = {'name': _name.text.trim(), 'nameHi': _nameHi.text.trim()};
         final api = ref.read(apiProvider);
-        return mandal == null
-            ? api.post('/mandals', body)
-            : api.patch('/mandals/${mandal.id}', {...body, 'isActive': _active});
+        if (mandal == null) {
+          final created = await api.post('/mandals', body) as Json;
+          widget.onCreated?.call(created['id'] as String);
+        } else {
+          await api.patch('/mandals/${mandal.id}', {...body, 'isActive': _active});
+        }
       },
       builder: (context) => [
         LabeledField(controller: _name, label: l.nameEnglish, maxLength: 100),
@@ -222,18 +227,18 @@ class _MandalFormState extends ConsumerState<_MandalForm> {
   }
 }
 
-// --- Mandal presidents -----------------------------------------------------------
+// --- Mandal members --------------------------------------------------------------
 
-class _PresidentsScreen extends ConsumerWidget {
-  const _PresidentsScreen();
+class _MembersScreen extends ConsumerWidget {
+  const _MembersScreen();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _ManagedList<President>(
-    title: context.l.presidents,
-    addLabel: context.l.newPresident,
-    value: ref.watch(presidentsProvider),
-    onRetry: () => ref.invalidate(presidentsProvider),
-    form: _PresidentForm.new,
+  Widget build(BuildContext context, WidgetRef ref) => _ManagedList<Member>(
+    title: context.l.members,
+    addLabel: context.l.newMember,
+    value: ref.watch(membersProvider),
+    onRetry: () => ref.invalidate(membersProvider),
+    form: MemberForm.new,
     matches: (p) => '${p.name} ${p.username} ${p.mobile ?? ''} ${p.mandal?.name ?? ''} ${p.mandal?.nameHi ?? ''}',
     tile: (p) => (
       title: p.name,
@@ -243,21 +248,27 @@ class _PresidentsScreen extends ConsumerWidget {
   );
 }
 
-class _PresidentForm extends ConsumerStatefulWidget {
-  const _PresidentForm(this.president);
-  final President? president;
+class MemberForm extends ConsumerStatefulWidget {
+  const MemberForm(this.member, {super.key, this.mandalId, this.onCreated});
+  final Member? member;
+
+  /// Chosen beforehand for a new member; it can still be changed.
+  final String? mandalId;
+
+  /// Called with the mandal of the new member.
+  final ValueChanged<String>? onCreated;
 
   @override
-  ConsumerState<_PresidentForm> createState() => _PresidentFormState();
+  ConsumerState<MemberForm> createState() => MemberFormState();
 }
 
-class _PresidentFormState extends ConsumerState<_PresidentForm> {
-  late final _name = TextEditingController(text: widget.president?.name);
-  late final _username = TextEditingController(text: widget.president?.username);
-  late final _mobile = TextEditingController(text: widget.president?.mobile);
+class MemberFormState extends ConsumerState<MemberForm> {
+  late final _name = TextEditingController(text: widget.member?.name);
+  late final _username = TextEditingController(text: widget.member?.username);
+  late final _mobile = TextEditingController(text: widget.member?.mobile);
   final _password = TextEditingController();
-  late String? _mandalId = widget.president?.mandal?.id;
-  late bool _active = widget.president?.isActive ?? true;
+  late String? _mandalId = widget.member?.mandal?.id ?? widget.mandalId;
+  late bool _active = widget.member?.isActive ?? true;
 
   @override
   void dispose() {
@@ -267,31 +278,34 @@ class _PresidentFormState extends ConsumerState<_PresidentForm> {
     super.dispose();
   }
 
-  Future<void> _save() {
+  Future<void> _save() async {
     final api = ref.read(apiProvider);
-    final president = widget.president;
+    final member = widget.member;
     final body = {
       'name': _name.text.trim(),
       'username': _username.text.trim(),
       'mobile': _mobile.text.trim(),
       'mandalId': _mandalId,
     };
-    return president == null
-        ? api.post('/users', {...body, 'password': _password.text})
-        : api.patch('/users/${president.id}', {...body, 'isActive': _active}
-            // An unchanged mandal is left out: it may have been deactivated since.
-            ..removeWhere((key, value) => key == 'mandalId' && value == president.mandal?.id));
+    if (member == null) {
+      await api.post('/users', {...body, 'password': _password.text});
+      widget.onCreated?.call(_mandalId!);
+    } else {
+      // An unchanged mandal is left out: it may have been deactivated since.
+      if (_mandalId == member.mandal?.id) body.remove('mandalId');
+      await api.patch('/users/${member.id}', {...body, 'isActive': _active});
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final president = widget.president;
+    final member = widget.member;
     final mandals = (ref.watch(mandalsProvider).value ?? const <Mandal>[])
-        .where((m) => m.isActive || m.id == president?.mandal?.id)
+        .where((m) => m.isActive || m.id == member?.mandal?.id)
         .toList();
     return EditForm(
-      title: president == null ? l.newPresident : l.editPresident,
+      title: member == null ? l.newMember : l.editMember,
       onSave: _save,
       builder: (context) => [
         LabeledField(controller: _name, label: l.fullName, maxLength: 100),
@@ -321,16 +335,16 @@ class _PresidentFormState extends ConsumerState<_PresidentForm> {
           maxLength: 14,
           keyboard: TextInputType.phone,
         ),
-        if (president == null)
+        if (member == null)
           PasswordField(controller: _password, label: l.loginPassword)
         else
           _ActiveSwitch(initial: _active, helper: l.activeAccountHelp, onChanged: (v) => _active = v),
       ],
       footer: [
-        if (president != null) ...[
+        if (member != null) ...[
           const SizedBox(height: Gap.m),
           OutlinedButton.icon(
-            onPressed: () => context.open<void>(_ResetPasswordForm(president)),
+            onPressed: () => context.open<void>(_ResetPasswordForm(member)),
             icon: const Icon(Icons.lock_reset_rounded),
             label: Text(l.resetPassword),
           ),
@@ -341,8 +355,8 @@ class _PresidentFormState extends ConsumerState<_PresidentForm> {
 }
 
 class _ResetPasswordForm extends ConsumerStatefulWidget {
-  const _ResetPasswordForm(this.president);
-  final President president;
+  const _ResetPasswordForm(this.member);
+  final Member member;
 
   @override
   ConsumerState<_ResetPasswordForm> createState() => _ResetPasswordFormState();
@@ -363,9 +377,9 @@ class _ResetPasswordFormState extends ConsumerState<_ResetPasswordForm> {
     savedMessage: context.l.passwordChanged,
     onSave: () => ref
         .read(apiProvider)
-        .post('/users/${widget.president.id}/reset-password', {'password': _password.text}),
+        .post('/users/${widget.member.id}/reset-password', {'password': _password.text}),
     builder: (context) => [
-      Text(widget.president.name, style: context.text.titleMedium),
+      Text(widget.member.name, style: context.text.titleMedium),
       PasswordField(controller: _password, label: context.l.newPassword),
     ],
   );

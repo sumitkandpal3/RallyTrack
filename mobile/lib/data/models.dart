@@ -90,16 +90,18 @@ class Mandal {
   Mandal.fromJson(Json j)
     : name = LocalName.fromJson(j),
       isActive = j['isActive'] as bool,
-      presidentName = (j['president'] as Json?)?['name'] as String?;
+      memberCount = j['memberCount'] as int? ?? 0;
 
   final LocalName name;
   final bool isActive;
-  final String? presidentName;
+
+  /// Active accounts only.
+  final int memberCount;
   String get id => name.id;
 }
 
-class President {
-  President.fromJson(Json j)
+class Member {
+  Member.fromJson(Json j)
     : id = j['id'] as String,
       name = j['name'] as String,
       username = j['username'] as String,
@@ -242,17 +244,23 @@ class Submission {
   bool get hasPhotoWarning => flags.any(_photoWarnings.contains);
 }
 
-/// The home page: how many vehicles are registered, and by whom.
+/// The figures on the home page.
 class CampaignSummary {
   CampaignSummary.fromJson(Json j)
     : vehicles = j['vehicles'] as int,
-      presidents = [
-        for (final p in j['presidents'] as List)
-          (name: (p as Json)['name'] as String, vehicles: p['vehicles'] as int),
+      mandals = [
+        for (final m in (j['mandals'] as List? ?? const []).cast<Json>())
+          (name: LocalName.fromJson(m), vehicles: m['vehicles'] as int),
+      ],
+      members = [
+        for (final p in (j['presidents'] as List).cast<Json>())
+          (name: p['name'] as String, mandal: LocalName.fromJson(p['mandal'] as Json), vehicles: p['vehicles'] as int),
       ];
 
+  /// For a member, only their own.
   final int vehicles;
 
-  /// Most vehicles first.
-  final List<({String name, int vehicles})> presidents;
+  /// Most vehicles first. The server sends mandals only to administrators.
+  final List<({LocalName name, int vehicles})> mandals;
+  final List<({String name, LocalName mandal, int vehicles})> members;
 }

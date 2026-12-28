@@ -269,7 +269,15 @@ class L10nHi extends L10n {
   String get correctNumber => 'नंबर या प्रकार सुधारें';
 
   @override
-  String get noPresident => 'कोई अध्यक्ष नहीं';
+  String memberCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count सदस्य',
+      zero: 'कोई सदस्य नहीं',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get noCampaigns => 'अभी कोई अभियान नहीं';
@@ -352,7 +360,7 @@ class L10nHi extends L10n {
   String get mandals => 'मंडल';
 
   @override
-  String get presidents => 'मंडल अध्यक्ष';
+  String get members => 'मंडल सदस्य';
 
   @override
   String get vehicleTypes => 'वाहन के प्रकार';
@@ -376,10 +384,10 @@ class L10nHi extends L10n {
   String get nameHindiOptional => 'नाम हिंदी में (वैकल्पिक)';
 
   @override
-  String get newPresident => 'नया मंडल अध्यक्ष';
+  String get newMember => 'नया मंडल सदस्य';
 
   @override
-  String get editPresident => 'मंडल अध्यक्ष संपादित करें';
+  String get editMember => 'मंडल सदस्य संपादित करें';
 
   @override
   String get fullName => 'पूरा नाम';
@@ -521,10 +529,6 @@ class L10nHi extends L10n {
   String get errorMandalUnavailable => 'सक्रिय मंडल चुनें।';
 
   @override
-  String get errorMandalHasPresident =>
-      'इस मंडल में पहले से एक सक्रिय अध्यक्ष हैं।';
-
-  @override
   String get errorUsernameTaken => 'यह यूज़रनेम पहले से इस्तेमाल में है।';
 
   @override
@@ -661,4 +665,7 @@ class L10nHi extends L10n {
   String removeVehicleQuestion(String number) {
     return 'वाहन $number हटाएँ? यह गिनती में नहीं रहेगा और इसका नंबर दोबारा दर्ज किया जा सकेगा।';
   }
+
+  @override
+  String get myVehiclesRegistered => 'आपके द्वारा पंजीकृत वाहन';
 }

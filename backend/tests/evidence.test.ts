@@ -9,7 +9,7 @@ import {
   capture,
   NO_LOCATION,
   photo,
-  president,
+  member,
   type Session,
   submitted,
   upload,
@@ -23,8 +23,8 @@ let id: string;
 
 beforeAll(async () => {
   boss = await admin();
-  a = await president();
-  b = await president();
+  a = await member();
+  b = await member();
   id = await campaign([a, b]);
 });
 

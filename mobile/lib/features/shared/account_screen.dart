@@ -22,7 +22,7 @@ class LanguagePicker extends ConsumerWidget {
   );
 }
 
-/// The president's Profile tab, and the administrator's account page.
+/// The member's Profile tab, and the administrator's account page.
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
 

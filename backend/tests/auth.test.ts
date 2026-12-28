@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { db } from '../src/db.ts';
-import { admin, app, as, logIn, PASSWORD, president } from './support/world.ts';
+import { admin, app, as, logIn, PASSWORD, member } from './support/world.ts';
 
 const refresh = (refreshToken: string) => request(app).post('/api/v1/auth/refresh').send({ refreshToken });
 const login = (identifier: string, password: string) =>
@@ -15,7 +15,7 @@ const ageRotations = (userId: string) =>
 
 describe('login', () => {
   it('accepts a username in any case, or a mobile number', async () => {
-    const p = await president();
+    const p = await member();
     await db.user.update({ where: { id: p.id }, data: { mobile: '9876543210' } });
     expect((await login(p.username.toUpperCase(), PASSWORD)).status).toBe(200);
     const res = await login('+91 98765 43210', PASSWORD);
@@ -24,14 +24,14 @@ describe('login', () => {
   });
 
   it('answers the same for a wrong password and an unknown user', async () => {
-    const p = await president();
+    const p = await member();
     const [wrong, unknown] = await Promise.all([login(p.username, 'nope-nope'), login('nobody', 'nope-nope')]);
     expect([wrong.status, unknown.status]).toEqual([401, 401]);
     expect(wrong.body.error.message).toBe(unknown.body.error.message);
   });
 
   it('limits repeated wrong passwords without locking other people out', async () => {
-    const [target, other] = [await president(), await president()];
+    const [target, other] = [await member(), await member()];
     for (let i = 0; i < 8; i++) expect((await login(target.username, 'wrong-pass')).status).toBe(401);
     const blocked = await login(target.username, PASSWORD);
     expect(blocked.status).toBe(429);
@@ -53,14 +53,14 @@ describe('login', () => {
 
 describe('sessions', () => {
   it('rotates refresh tokens and stores only their hash', async () => {
-    const p = await president();
+    const p = await member();
     const res = await refresh(p.refreshToken).expect(200);
     expect(res.body.data.refreshToken).not.toBe(p.refreshToken);
     expect(await db.refreshToken.count({ where: { tokenHash: p.refreshToken } })).toBe(0);
   });
 
   it('allows a retry when the reply to a refresh was lost', async () => {
-    const p = await president();
+    const p = await member();
     const lost = await refresh(p.refreshToken).expect(200);
     const retry = await refresh(p.refreshToken).expect(200);
     await refresh(retry.body.data.refreshToken).expect(200);
@@ -69,7 +69,7 @@ describe('sessions', () => {
   });
 
   it('ends the whole session when an old token is replayed', async () => {
-    const p = await president();
+    const p = await member();
     const next = await refresh(p.refreshToken).expect(200);
     await ageRotations(p.id);
     await refresh(p.refreshToken).expect(401);
@@ -77,19 +77,19 @@ describe('sessions', () => {
   });
 
   it('gives simultaneous refreshes one surviving session at most', async () => {
-    const p = await president();
+    const p = await member();
     await Promise.all(Array.from({ length: 6 }, () => refresh(p.refreshToken)));
     expect(await db.refreshToken.count({ where: { userId: p.id, revokedAt: null } })).toBeLessThanOrEqual(1);
   });
 
   it('logs out', async () => {
-    const p = await president();
+    const p = await member();
     await request(app).post('/api/v1/auth/logout').send({ refreshToken: p.refreshToken }).expect(200);
     await refresh(p.refreshToken).expect(401);
   });
 
   it('refuses forged, unsigned and expired access tokens', async () => {
-    const p = await president();
+    const p = await member();
     const claims = { sub: p.id, tv: 0, iss: 'rallytrack' };
     const secret = process.env.JWT_ACCESS_SECRET as string;
     const tokens = [
@@ -106,7 +106,7 @@ describe('sessions', () => {
 
 describe('account control', () => {
   it('cuts off a deactivated account at once', async () => {
-    const [boss, p] = [await admin(), await president()];
+    const [boss, p] = [await admin(), await member()];
     await as(boss).patch(`/users/${p.id}`).send({ isActive: false }).expect(200);
     await as(p).get('/me').expect(401);
     await refresh(p.refreshToken).expect(401);
@@ -114,7 +114,7 @@ describe('account control', () => {
   });
 
   it('lets the administrator reset a password, ending old sessions', async () => {
-    const [boss, p] = [await admin(), await president()];
+    const [boss, p] = [await admin(), await member()];
     await as(boss).post(`/users/${p.id}/reset-password`).send({ password: 'brand new pass' }).expect(200);
     await as(p).get('/me').expect(401);
     await login(p.username, PASSWORD).expect(401);
@@ -128,7 +128,7 @@ describe('account control', () => {
   });
 
   it('changes your own password and keeps only the new session', async () => {
-    const p = await president();
+    const p = await member();
     const other = await logIn(p.username);
     const change = (currentPassword: string) =>
       as(p).post('/me/password').send({ currentPassword, newPassword: 'my new password' });
