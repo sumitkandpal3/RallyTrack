@@ -1,0 +1,22 @@
+# Development only: a local database. The API and app run directly on your computer.
+name: rallytrack-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: rallytrack
+      POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:-local-development-only}
+      POSTGRES_DB: rallytrack
+    volumes: ['db-data:/var/lib/postgresql/data']
+    ports: ['127.0.0.1:55431:5432']
+
+  # Throwaway server for the automated tests; its data lives in memory.
+  test-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: test, POSTGRES_PASSWORD: test, POSTGRES_DB: test }
+    tmpfs: [/var/lib/postgresql/data]
+    ports: ['127.0.0.1:55432:5432']
+
+volumes:
+  db-data:

@@ -1,0 +1,99 @@
+# Production. For development use docker-compose.dev.yml.
+#
+# By default only 127.0.0.1:${API_PORT} is opened, for a web server that already
+# runs on the VPS. On a server without one, add:  --profile standalone
+name: rallytrack
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: '5' }
+
+x-hardening: &hardening
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+
+x-database-url: &database-url postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes: ['db-data:/var/lib/postgresql/data']
+    # No "ports": the database can be reached only by the services below.
+    networks: [private]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
+  migrate:
+    build: { context: ./backend, target: migrate }
+    profiles: [tools]
+    environment: { DATABASE_URL: *database-url }
+    networks: [private]
+    depends_on: { db: { condition: service_healthy } }
+    logging: *logging
+    <<: *hardening
+
+  api:
+    build: { context: ./backend, target: api }
+    restart: unless-stopped
+    init: true
+    environment:
+      DATABASE_URL: *database-url
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?}
+      UPLOAD_DIR: /data/uploads
+      PORT: '4000'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-8}
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-900}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-30}
+      ORPHAN_UPLOAD_HOURS: ${ORPHAN_UPLOAD_HOURS:-24}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
+    volumes: ['uploads:/data/uploads']
+    ports: ['127.0.0.1:${API_PORT:-4180}:4000']
+    networks: [private, edge]
+    depends_on: { db: { condition: service_healthy } }
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: ${API_MEMORY_LIMIT:-768m}
+    logging: *logging
+    <<: *hardening
+
+  nginx:
+    image: nginx:1.28-alpine
+    profiles: [standalone]
+    restart: unless-stopped
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-}
+      # Substitute only our own variable, never Nginx's $host and friends.
+      NGINX_ENVSUBST_FILTER: ^API_DOMAIN$$
+    volumes:
+      - ./infrastructure/nginx/standalone.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./infrastructure/nginx/proxy.conf:/etc/nginx/rallytrack-proxy.conf:ro
+      - ${CERT_DIR:-./infrastructure/certs}:/etc/nginx/certs:ro
+      - acme:/var/www/acme:ro
+    ports: ['80:80', '443:443']
+    networks: [edge]
+    depends_on: { api: { condition: service_healthy } }
+    logging: *logging
+
+networks:
+  # No route to the internet.
+  private: { internal: true }
+  edge: {}
+
+volumes:
+  db-data:
+  uploads:
+  acme:

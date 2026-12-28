@@ -1,0 +1,266 @@
+// The partial unique indexes that make duplicate detection race-safe cannot be
+// expressed here. They live in the migration SQL and are asserted by the tests.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  MANDAL_PRESIDENT
+}
+
+enum CampaignStatus {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+}
+
+enum SubmissionStatus {
+  PENDING
+  FLAGGED
+  NEEDS_CORRECTION
+  APPROVED
+  REJECTED
+}
+
+enum SubmissionFlag {
+  DUPLICATE_REGISTRATION
+  DUPLICATE_PHOTO
+  UNUSUAL_REGISTRATION
+  HIGH_PASSENGER_COUNT
+  /// The phone gave no location for the photograph.
+  LOCATION_MISSING
+  /// Poor accuracy, or a reading not taken at the time of the photograph.
+  LOCATION_UNRELIABLE
+  /// The phone reported that an app was supplying its location.
+  MOCK_LOCATION
+  /// The phone's capture time and the server's submission time are far apart.
+  CAPTURE_TIME_GAP
+}
+
+enum AuditAction {
+  SUBMITTED
+  CORRECTED
+  APPROVED
+  REJECTED
+  CORRECTION_REQUESTED
+  AUTO_FLAGGED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @db.VarChar(100)
+  username     String   @unique @db.VarChar(40)
+  mobile       String?  @unique @db.VarChar(10)
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  mandalId     String?  @map("mandal_id") @db.Uuid
+  isActive     Boolean  @default(true) @map("is_active")
+  /// Bumped on password change, reset or deactivation; invalidates access tokens at once.
+  tokenVersion Int      @default(0) @map("token_version")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  mandal        Mandal?                @relation(fields: [mandalId], references: [id], onDelete: Restrict)
+  refreshTokens RefreshToken[]
+  submissions   VehicleSubmission[]
+  images        VehicleImage[]
+  auditLogs     VerificationAuditLog[]
+
+  @@index([mandalId])
+  @@map("users")
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  familyId     String    @map("family_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash") @db.Char(64)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model Mandal {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(100)
+  nameHi    String?  @map("name_hi") @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users       User[]
+  campaigns   CampaignMandal[]
+  submissions VehicleSubmission[]
+
+  @@map("mandals")
+}
+
+model Campaign {
+  id                  String         @id @default(uuid()) @db.Uuid
+  name                String         @db.VarChar(150)
+  date                DateTime       @db.Date
+  venue               String         @db.VarChar(200)
+  description         String?        @db.VarChar(1000)
+  status              CampaignStatus @default(UPCOMING)
+  /// Head count entered by an administrator after the event. Never computed.
+  confirmedAttendance Int?           @map("confirmed_attendance")
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  mandals     CampaignMandal[]
+  submissions VehicleSubmission[]
+  images      VehicleImage[]
+
+  @@index([status, date])
+  @@map("campaigns")
+}
+
+model CampaignMandal {
+  campaignId String   @map("campaign_id") @db.Uuid
+  mandalId   String   @map("mandal_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  mandal   Mandal   @relation(fields: [mandalId], references: [id], onDelete: Restrict)
+
+  @@id([campaignId, mandalId])
+  @@index([mandalId])
+  @@map("campaign_mandals")
+}
+
+model VehicleType {
+  id                String   @id @default(uuid()) @db.Uuid
+  code              String   @unique @db.VarChar(40)
+  nameEn            String   @map("name_en") @db.VarChar(60)
+  nameHi            String   @map("name_hi") @db.VarChar(60)
+  expectedOccupancy Int      @map("expected_occupancy")
+  sortOrder         Int      @default(0) @map("sort_order")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  submissions VehicleSubmission[]
+
+  @@map("vehicle_types")
+}
+
+model VehicleSubmission {
+  id                 String           @id @default(uuid()) @db.Uuid
+  campaignId         String           @map("campaign_id") @db.Uuid
+  mandalId           String           @map("mandal_id") @db.Uuid
+  submittedById      String           @map("submitted_by_id") @db.Uuid
+  vehicleTypeId      String           @map("vehicle_type_id") @db.Uuid
+  /// What people read: uppercase, no spaces or hyphens.
+  registrationNumber String           @map("registration_number") @db.VarChar(15)
+  /// What duplicates are matched on: UK4AB12 and UK04AB0012 share one key.
+  registrationKey    String           @map("registration_key") @db.VarChar(20)
+  /// Entered by the mandal president. Never filled in from the estimate.
+  reportedPassengers Int?             @map("reported_passengers")
+  /// Occupancy setting copied from the vehicle type; frozen once the campaign completes.
+  expectedOccupancy  Int              @map("expected_occupancy")
+  remarks            String?          @db.VarChar(500)
+  status             SubmissionStatus @default(PENDING)
+  flags              SubmissionFlag[]
+  reviewNote         String?          @map("review_note") @db.VarChar(500)
+  /// Optimistic lock: an administrator can only decide on the version they saw.
+  version            Int              @default(1)
+  idempotencyKey     String           @map("idempotency_key") @db.Uuid
+  requestHash        String           @map("request_hash") @db.Char(64)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  campaign    Campaign               @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  mandal      Mandal                 @relation(fields: [mandalId], references: [id], onDelete: Restrict)
+  submittedBy User                   @relation(fields: [submittedById], references: [id], onDelete: Restrict)
+  vehicleType VehicleType            @relation(fields: [vehicleTypeId], references: [id], onDelete: Restrict)
+  images      VehicleImage[]
+  auditLogs   VerificationAuditLog[]
+
+  @@unique([submittedById, idempotencyKey])
+  @@index([campaignId, registrationKey])
+  @@index([campaignId, status])
+  @@index([campaignId, mandalId])
+  @@index([campaignId, createdAt(sort: Desc)])
+  @@index([submittedById, createdAt(sort: Desc)])
+  @@map("vehicle_submissions")
+}
+
+model VehicleImage {
+  id             String    @id @default(uuid()) @db.Uuid
+  campaignId     String    @map("campaign_id") @db.Uuid
+  uploadedById   String    @map("uploaded_by_id") @db.Uuid
+  /// Null until the vehicle form is submitted; orphans are cleaned up.
+  submissionId   String?   @map("submission_id") @db.Uuid
+  /// Set when a corrected photograph replaces this one.
+  supersededAt   DateTime? @map("superseded_at") @db.Timestamptz(3)
+  /// Set when an administrator deletes the campaign's photographs.
+  purgedAt       DateTime? @map("purged_at") @db.Timestamptz(3)
+  mimeType       String    @map("mime_type") @db.VarChar(40)
+  sizeBytes      Int       @map("size_bytes")
+  width          Int
+  height         Int
+  /// SHA-256 of the bytes as uploaded, used to spot a reused photograph.
+  sha256         String    @db.Char(64)
+  idempotencyKey String    @map("idempotency_key") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// Server clock: when the photograph was attached to a vehicle entry.
+  submittedAt DateTime? @map("submitted_at") @db.Timestamptz(3)
+  /// The rest comes from the phone. It supports a decision but proves nothing:
+  /// a clock can be changed and a location faked. Null for older photographs.
+  capturedAt  DateTime? @map("captured_at") @db.Timestamptz(3)
+  latitude    Float?
+  longitude   Float?
+  /// Radius in metres; 0 means the phone did not say.
+  accuracyM   Float?    @map("accuracy_m")
+  /// When the phone obtained the position.
+  locatedAt   DateTime? @map("located_at") @db.Timestamptz(3)
+  isMocked    Boolean?  @map("is_mocked")
+  address     String?   @db.VarChar(300)
+
+  campaign   Campaign           @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  uploadedBy User               @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  submission VehicleSubmission? @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([uploadedById, idempotencyKey])
+  @@index([submissionId])
+  @@index([campaignId, sha256])
+  @@map("vehicle_images")
+}
+
+model VerificationAuditLog {
+  id           String            @id @default(uuid()) @db.Uuid
+  submissionId String            @map("submission_id") @db.Uuid
+  actorId      String            @map("actor_id") @db.Uuid
+  action       AuditAction
+  fromStatus   SubmissionStatus? @map("from_status")
+  toStatus     SubmissionStatus  @map("to_status")
+  note         String?           @db.VarChar(500)
+  /// Changed fields as {field: {from, to}}.
+  changes      Json?
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  submission VehicleSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  actor      User              @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([submissionId, createdAt])
+  @@map("verification_audit_logs")
+}

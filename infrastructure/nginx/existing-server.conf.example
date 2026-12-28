@@ -1,0 +1,22 @@
+# For a VPS that already runs Nginx. This adds one new site and changes no other.
+#
+#   1. Copy proxy.conf to            /etc/nginx/rallytrack-proxy.conf
+#   2. Copy this file to             /etc/nginx/sites-available/rallytrack
+#      and, if you changed API_PORT, replace the port 4180
+#   3. sudo ln -s /etc/nginx/sites-available/rallytrack /etc/nginx/sites-enabled/
+#   4. sudo nginx -t                 (stop here if it reports any problem)
+#   5. sudo systemctl reload nginx
+#   6. sudo certbot --nginx -d rallytrack-api.brokoders.com
+#      Certbot adds the HTTPS part to this file and renews it automatically.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name rallytrack-api.brokoders.com;
+
+    location /api/ {
+        include /etc/nginx/rallytrack-proxy.conf;
+        proxy_pass http://127.0.0.1:4180;
+    }
+    location = /health { proxy_pass http://127.0.0.1:4180; }
+    location / { return 404; }
+}

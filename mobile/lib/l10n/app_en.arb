@@ -1,0 +1,352 @@
+{
+  "@@locale": "en",
+  "appTitle": "RallyTrack",
+  "appTagline": "Campaign vehicle records",
+  "loginIdentifier": "Username or mobile number",
+  "loginPassword": "Password",
+  "loginButton": "Log in",
+  "loginHelp": "Forgot your password? Ask the administrator.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "sessionEnded": "Your session has ended. Please log in again.",
+  "language": "Language",
+  "navHome": "Home",
+  "navMyVehicles": "My Vehicles",
+  "navProfile": "Profile",
+  "navDashboard": "Dashboard",
+  "navCampaigns": "Campaigns",
+  "navVehicles": "Vehicles",
+  "navManagement": "Management",
+  "greeting": "Namaste, {name}",
+  "@greeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandalLabel": "Mandal",
+  "mandalNamed": "Mandal: {name}",
+  "@mandalNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "campaign": "Campaign",
+  "chooseCampaign": "Choose campaign",
+  "noActiveCampaign": "No active campaign",
+  "noActiveCampaignHelp": "You can add vehicles once the administrator starts a campaign for your mandal.",
+  "addVehicle": "Add Vehicle",
+  "recentEntries": "Recent entries",
+  "noEntries": "No vehicles yet",
+  "noEntriesHelp": "Tap Add Vehicle to register the first one.",
+  "noResults": "Nothing found",
+  "statSubmitted": "Submitted",
+  "statVerified": "Verified",
+  "statPending": "Pending",
+  "statFlagged": "To check",
+  "statRejected": "Rejected",
+  "statMandals": "Mandals taking part",
+  "mandalsOf": "{count} of {total}",
+  "@mandalsOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPending": "Pending",
+  "statusFlagged": "Under check",
+  "statusNeedsCorrection": "Correction needed",
+  "statusApproved": "Verified",
+  "statusRejected": "Rejected",
+  "filterAll": "All",
+  "flagDuplicateRegistration": "This vehicle number is already registered in this campaign.",
+  "flagDuplicatePhoto": "The same photograph was used for another vehicle.",
+  "flagUnusualRegistration": "The vehicle number has an unusual format.",
+  "flagHighPassengerCount": "The passenger count is unusually high for this vehicle.",
+  "takePhoto": "Take photograph",
+  "photoHelp": "The whole vehicle and its number plate must be clearly visible. Keep people out of the photograph where possible.",
+  "retakePhoto": "Retake",
+  "photoCheck": "Is the number plate readable? If not, retake the photograph.",
+  "photoRequired": "Take a photograph of the vehicle.",
+  "photoDeleted": "Photograph deleted",
+  "photoFailed": "Could not load. Tap to retry.",
+  "cameraDenied": "Camera permission is off. Allow camera access in the phone settings.",
+  "cameraUnavailable": "The camera could not be opened.",
+  "openSettings": "Open settings",
+  "registrationNumber": "Vehicle number",
+  "registrationHint": "UK04AB1234",
+  "registrationInvalid": "Enter a valid vehicle number, such as UK04AB1234.",
+  "vehicleType": "Vehicle type",
+  "vehicleTypeRequired": "Choose the vehicle type.",
+  "passengers": "Passengers (optional)",
+  "passengersHelp": "Leave empty if you do not know.",
+  "passengersInvalid": "Enter a number from 1 to 150.",
+  "remarks": "Remarks (optional)",
+  "submitVehicle": "Submit vehicle",
+  "uploadingPhoto": "Uploading photograph… {percent}%",
+  "@uploadingPhoto": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "savingEntry": "Saving…",
+  "draftKept": "Your entry is saved on this phone. You can submit it again.",
+  "draftFound": "You have an unsent vehicle",
+  "draftContinue": "Continue",
+  "discardDraft": "Discard",
+  "discardDraftQuestion": "Discard this unsent entry?",
+  "submittedTitle": "Vehicle submitted",
+  "submittedFlagged": "Submitted. The administrator will check it.",
+  "addAnother": "Add Another Vehicle",
+  "goHome": "Go to Home",
+  "alreadyReceived": "This entry was already received with earlier details. Open it to make corrections.",
+  "openEntry": "Open entry",
+  "correctEntry": "Correct entry",
+  "sendCorrection": "Send correction",
+  "correctionSent": "Correction sent",
+  "adminNote": "Message from the administrator",
+  "vehicleDetails": "Vehicle details",
+  "reportedPassengers": "Reported passengers",
+  "notReported": "Not reported",
+  "expectedOccupancy": "Expected occupancy (estimate)",
+  "submittedBy": "Submitted by",
+  "submittedAt": "Submitted at",
+  "remarksLabel": "Remarks",
+  "matchesTitle": "Other entries with this vehicle number",
+  "historyTitle": "History",
+  "historyBy": "{name}, {time}",
+  "@historyBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "actionSubmitted": "Submitted",
+  "actionCorrected": "Corrected",
+  "actionApproved": "Approved",
+  "actionRejected": "Rejected",
+  "actionCorrectionRequested": "Correction requested",
+  "actionAutoFlagged": "Marked as duplicate because another entry was approved",
+  "approve": "Approve",
+  "reject": "Reject",
+  "requestCorrection": "Ask for correction",
+  "reason": "Reason",
+  "reasonRequired": "Write a reason.",
+  "approveQuestion": "Does the photograph match vehicle number {number}?",
+  "@approveQuestion": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "approveFlagged": "This entry needs attention. Check these points before approving:",
+  "correctNumber": "Correct number or type",
+  "allCampaigns": "All campaigns",
+  "attendance": "Attendance",
+  "attendanceEstimated": "Estimated",
+  "attendanceReported": "Reported by mandal presidents",
+  "attendanceDefault": "Estimated from vehicle type",
+  "attendanceConfirmed": "Confirmed at the event",
+  "attendanceNotRecorded": "Not recorded",
+  "attendanceNote": "Verified vehicles only. An estimate is not proof of actual attendance.",
+  "vehiclesByType": "Vehicles by type",
+  "chartVerified": "Verified",
+  "chartOther": "Not verified",
+  "chartValue": "{verified} of {total}",
+  "@chartValue": {
+    "placeholders": {
+      "verified": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "byMandal": "By mandal",
+  "noPresident": "No president",
+  "estimatedShort": "Estimated attendance: {count}",
+  "@estimatedShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noCampaigns": "No campaigns yet",
+  "noCampaignsHelp": "Create a campaign to start collecting vehicles.",
+  "newCampaign": "New campaign",
+  "editCampaign": "Edit campaign",
+  "campaignName": "Campaign name",
+  "campaignDate": "Date",
+  "venue": "Venue",
+  "description": "Description (optional)",
+  "status": "Status",
+  "campaignUpcoming": "Upcoming",
+  "campaignActive": "Active",
+  "campaignCompleted": "Completed",
+  "campaignStatusHelp": "Vehicles can be added only while a campaign is active.",
+  "assignedMandals": "Assigned mandals",
+  "selectAll": "Select all",
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmedAttendance": "Confirmed attendance (optional)",
+  "confirmedAttendanceHelp": "Enter the actual count after the event.",
+  "campaignSummary": "{mandals} mandals, {vehicles} vehicles",
+  "@campaignSummary": {
+    "placeholders": {
+      "mandals": {
+        "type": "int"
+      },
+      "vehicles": {
+        "type": "int"
+      }
+    }
+  },
+  "dataRetention": "Delete data",
+  "dataRetentionHelp": "Available after the campaign is completed. Deleted data cannot be recovered in the app.",
+  "deletePhotos": "Delete photographs",
+  "deletePhotosQuestion": "Permanently delete all photographs of this campaign? Vehicle records will remain.",
+  "deleteCampaign": "Delete campaign",
+  "deleteCampaignQuestion": "This permanently deletes the campaign, its vehicles and photographs. Type the campaign name to confirm.",
+  "mandals": "Mandals",
+  "presidents": "Mandal presidents",
+  "vehicleTypes": "Vehicle types",
+  "myAccount": "My account",
+  "newMandal": "New mandal",
+  "editMandal": "Edit mandal",
+  "nameEnglish": "Name in English",
+  "nameHindi": "Name in Hindi",
+  "nameHindiOptional": "Name in Hindi (optional)",
+  "newPresident": "New mandal president",
+  "editPresident": "Edit mandal president",
+  "fullName": "Full name",
+  "username": "Username",
+  "usernameHelp": "3 to 40 English letters or numbers, starting with a letter",
+  "mobileOptional": "Mobile number (optional)",
+  "mobile": "Mobile number",
+  "newPassword": "New password",
+  "currentPassword": "Current password",
+  "passwordHelp": "At least 8 characters",
+  "resetPassword": "Reset password",
+  "passwordChanged": "Password changed",
+  "changePassword": "Change password",
+  "activeLabel": "Active",
+  "inactiveLabel": "Inactive",
+  "activeAccountHelp": "An inactive account cannot log in.",
+  "newVehicleType": "New vehicle type",
+  "editVehicleType": "Edit vehicle type",
+  "occupancyField": "Expected passengers",
+  "occupancyHelp": "Used only to estimate attendance. A change applies to campaigns that are not completed.",
+  "occupancyValue": "Expected passengers: {count}",
+  "@occupancyValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "search": "Search",
+  "searchVehicle": "Search vehicle number",
+  "save": "Save",
+  "saved": "Saved",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "retry": "Try again",
+  "logout": "Log out",
+  "logoutQuestion": "Log out of this phone?",
+  "requiredField": "This is required.",
+  "errorNetwork": "No connection. Check the internet and try again.",
+  "errorServer": "Something went wrong. Please try again.",
+  "errorInvalid": "Some details are missing or not valid.",
+  "errorCredentials": "The username or password is not correct.",
+  "errorAccountDisabled": "This account is not active. Contact the administrator.",
+  "errorRateLimited": "Too many attempts. Wait a few minutes and try again.",
+  "errorForbidden": "You do not have access to this.",
+  "errorNotFound": "This record was not found.",
+  "errorCampaignClosed": "This campaign is not open for your mandal.",
+  "errorPhoto": "This photograph cannot be used. Take it again.",
+  "errorStale": "This entry has changed. Check the latest details and try again.",
+  "errorReviewed": "This entry has already been reviewed.",
+  "errorAlreadyApproved": "This vehicle is already approved in this campaign. Reject the other entry first.",
+  "errorNotAllowedNow": "This is not possible right now.",
+  "errorCampaignNotActive": "Corrections can be requested only while the campaign is active.",
+  "errorCampaignNotCompleted": "Complete the campaign first.",
+  "errorNameMismatch": "The name does not match.",
+  "errorMandalExists": "A mandal with this name already exists.",
+  "errorMandalUnavailable": "Choose an active mandal.",
+  "errorMandalHasPresident": "This mandal already has an active president.",
+  "errorUsernameTaken": "This username is already in use.",
+  "errorMobileTaken": "This mobile number is already in use.",
+  "errorMobileInvalid": "Enter a valid 10-digit mobile number.",
+  "errorTypeExists": "This vehicle type already exists.",
+  "errorTypeUnavailable": "This vehicle type is no longer available. Choose another.",
+  "errorWrongPassword": "The current password is not correct.",
+  "flagLocationMissing": "No location was recorded with the photograph.",
+  "flagLocationUnreliable": "The recorded location may not be exact.",
+  "flagMockLocation": "The phone reports that an app may have supplied a false location.",
+  "flagCaptureTimeGap": "The capture time and submission time are far apart.",
+  "photoWarning": "Check place or time",
+  "photoEvidence": "Photograph time and location",
+  "capturedAt": "Photograph taken (phone time)",
+  "photoSubmittedAt": "Photograph submitted (server time)",
+  "timeDifference": "Time between the two",
+  "duration": "{hours} h {minutes} min",
+  "@duration": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "capturedLocation": "Location",
+  "capturedAddress": "Address",
+  "coordinates": "Latitude, longitude",
+  "locationAccuracy": "Location accuracy",
+  "accuracyWithin": "Within {metres} m",
+  "@accuracyWithin": {
+    "placeholders": {
+      "metres": {
+        "type": "int"
+      }
+    }
+  },
+  "accuracyUnknown": "Accuracy not known",
+  "viewOnMap": "View on Map",
+  "mapFailed": "The map could not be opened.",
+  "evidenceNote": "The capture time and location come from the phone. They help in checking an entry but are not proof.",
+  "locating": "Getting location…",
+  "locationNotRecorded": "Not recorded",
+  "locationDenied": "Location permission is off. Allow it to record where the photograph was taken.",
+  "locationOff": "Location is turned off on this phone. Turn it on and try again.",
+  "locationUnavailable": "The location could not be found. Move into the open and try again.",
+  "locationRough": "The location is not exact. Move into the open and try again. If this continues, allow precise location in the phone settings.",
+  "locationMocked": "The phone reports that an app is supplying its location. Turn that app off and try again.",
+  "locationExpired": "Too much time has passed to record the location of this photograph. Retake the photograph to record it.",
+  "locationRetry": "Get location",
+  "submitWithoutLocation": "The location of this photograph is not recorded. If you submit now, the administrator will check the entry.",
+  "submitAnyway": "Submit anyway"
+}
