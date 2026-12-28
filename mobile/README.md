@@ -69,11 +69,30 @@ To show an address, the phone's own map service (Google on most Android phones, 
 iPhones) is given the coordinates of the photograph. It is free and needs no account. *View on
 Map* opens the coordinates in Google Maps. Mention both in your privacy policy.
 
+ML Kit never sends photographs or text anywhere, but it reports usage statistics to Google. The
+Android manifest switches this off. On iPhones it cannot be switched off, so declare Google's
+[ML Kit data](https://developers.google.com/ml-kit/ios-data-disclosure) in the App Store form.
+
 ## Location
 
 The permission is asked for when the first photograph is taken. If it is refused, the
-photograph can still be used, but the entry is flagged. A location can be read again for five
+photograph can still be used, and the administrator sees a note. A location can be read again for five
 minutes after the capture; after that the photograph has to be retaken.
+
+## Number plate reading
+
+Google ML Kit reads the photograph on the phone (`google_mlkit_text_recognition`, Latin letters
+only). `lib/core/plate_finder.dart` then picks the registration number out of all visible text:
+ordinary, commercial, two-row and Bharat series plates. Look-alike characters such as O and 0
+are corrected by their position. It leaves the field empty for temporary, military and
+diplomatic numbers and for very old ones without series letters. A number the person typed is
+never overwritten.
+
+- **Android:** `android/app/proguard-rules.pro` is needed. Without it, reading fails in release
+  builds only, so always try a release build after updating the package.
+- **iOS:** the linker flags in `ios/Flutter/*.xcconfig` and `ios/Runner/MLKit/LatinOCRResources.bundle`
+  are needed. The bundle comes from the `d-date/google-mlkit-swiftpm` release that the package
+  names (9.0.3); replace it when that version changes.
 
 ## Text
 

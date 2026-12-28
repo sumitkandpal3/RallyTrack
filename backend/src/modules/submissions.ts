@@ -14,21 +14,20 @@ import {
   pageQuery,
   queryBoolean,
   skipTake,
-  text,
   timestamp,
 } from '../http/schemas.ts';
-import { EVIDENCE_FLAGS, evidenceFlags, type PhotoEvidence, statusFor } from '../lib/evidence.ts';
+import { EVIDENCE_FLAGS, evidenceFlags, type PhotoEvidence } from '../lib/evidence.ts';
 import { parseRegistration, type Registration } from '../lib/registration.ts';
 
 // --- Views -----------------------------------------------------------------
 
 const photoView = z.object({ id: z.uuid(), available: z.boolean() });
-export const submissionView = z.object({
+const submissionView = z.object({
   id: z.uuid(),
   registrationNumber: z.string(),
   status: z.enum(SubmissionStatus),
+  /** Points an administrator may want to look at; the entry counts either way. */
   flags: z.array(z.enum(SubmissionFlag)),
-  reviewNote: z.string().nullable(),
   reportedPassengers: z.number().int().nullable(),
   expectedOccupancy: z.number().int(),
   remarks: z.string().nullable(),
@@ -71,8 +70,7 @@ const photoDetailView = photoView.extend({
 });
 const detailView = submissionView.extend({
   photo: photoDetailView.nullable(),
-  /** Administrator only: other entries in this campaign with the same vehicle number. */
-  matches: z.array(submissionView).optional(),
+  /** Administrator only. */
   history: z.array(auditView).optional(),
 });
 
@@ -86,14 +84,13 @@ const include = {
 
 type Row = Prisma.VehicleSubmissionGetPayload<{ include: typeof include }>;
 
-export function toSubmissionView(row: Row) {
+function toSubmissionView(row: Row) {
   const photo = row.images[0];
   return {
     id: row.id,
     registrationNumber: row.registrationNumber,
     status: row.status,
     flags: row.flags,
-    reviewNote: row.reviewNote,
     reportedPassengers: row.reportedPassengers,
     expectedOccupancy: row.expectedOccupancy,
     remarks: row.remarks,
@@ -122,19 +119,12 @@ async function photoDetail(imageId: string | undefined) {
   };
 }
 
-/** Presidents reach only entries they made for the mandal they hold now. */
-export const visibleTo = (user: AuthUser): Prisma.VehicleSubmissionWhereInput =>
-  user.role === 'ADMIN' ? {} : { submittedById: user.id, mandalId: user.mandalId ?? '' };
+/** Everything counts except what an administrator removed. */
+export const registered = { status: { not: 'REJECTED' } } as const satisfies Prisma.VehicleSubmissionWhereInput;
 
-export async function recentSubmissions(where: Prisma.VehicleSubmissionWhereInput, take: number) {
-  const rows = await db.vehicleSubmission.findMany({
-    where,
-    include,
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take,
-  });
-  return rows.map(toSubmissionView);
-}
+/** Presidents reach only entries they made for the mandal they hold now. */
+const visibleTo = (user: AuthUser): Prisma.VehicleSubmissionWhereInput =>
+  user.role === 'ADMIN' ? registered : { ...registered, submittedById: user.id, mandalId: user.mandalId ?? '' };
 
 async function loadDetail(user: AuthUser, id: string) {
   const row = await db.vehicleSubmission.findFirst({ where: { id, ...visibleTo(user) }, include });
@@ -142,27 +132,24 @@ async function loadDetail(user: AuthUser, id: string) {
   const view = { ...toSubmissionView(row), photo: await photoDetail(row.images[0]?.id) };
   if (user.role !== 'ADMIN') return view;
 
-  const [matches, history] = await Promise.all([
-    recentSubmissions({ campaignId: row.campaignId, registrationKey: row.registrationKey, id: { not: id } }, 50),
-    db.verificationAuditLog.findMany({
-      where: { submissionId: id },
-      orderBy: { createdAt: 'asc' },
-      select: {
-        id: true,
-        action: true,
-        fromStatus: true,
-        toStatus: true,
-        note: true,
-        changes: true,
-        createdAt: true,
-        actor: { select: { id: true, name: true } },
-      },
-    }),
-  ]);
-  return { ...view, matches, history };
+  const history = await db.verificationAuditLog.findMany({
+    where: { submissionId: id },
+    orderBy: { createdAt: 'asc' },
+    select: {
+      id: true,
+      action: true,
+      fromStatus: true,
+      toStatus: true,
+      note: true,
+      changes: true,
+      createdAt: true,
+      actor: { select: { id: true, name: true } },
+    },
+  });
+  return { ...view, history };
 }
 
-// --- Duplicate and suspicion rules -----------------------------------------
+// --- Duplicates and notes ----------------------------------------------------
 
 const vehicleLock = (campaignId: string, key: string) => `vehicle:${campaignId}:${key}`;
 
@@ -186,38 +173,30 @@ interface Candidate {
   expectedOccupancy: number;
   photo: Photo | null;
   /** The entry being corrected, when it is not a new one. */
-  self?: { id: string; createdAt: Date; keyChanged: boolean };
+  selfId?: string;
 }
 
-/** The caller must hold the vehicle lock, or two entries could both look like the first. */
+/**
+ * One registration per vehicle and campaign. The caller must hold the vehicle
+ * lock, or two entries could both look like the first.
+ */
+async function requireUnregistered(tx: Tx, campaignId: string, key: string, selfId?: string): Promise<void> {
+  const taken = await tx.vehicleSubmission.count({
+    where: { campaignId, registrationKey: key, ...registered, ...(selfId ? { id: { not: selfId } } : {}) },
+  });
+  // Does not say who registered it: that is for the administrator.
+  if (taken) throw conflict('VEHICLE_ALREADY_REGISTERED', 'This vehicle is already registered in this campaign.');
+}
+
 async function findFlags(tx: Tx, c: Candidate): Promise<SubmissionFlag[]> {
   const flags: SubmissionFlag[] = [];
-  const others: Prisma.VehicleSubmissionWhereInput = {
-    campaignId: c.campaignId,
-    ...(c.self ? { id: { not: c.self.id } } : {}),
-  };
-
-  // Rejected entries no longer claim the vehicle. An entry corrected without
-  // changing its number keeps its place ahead of later flagged entries.
-  const claims: Prisma.VehicleSubmissionWhereInput =
-    c.self && !c.self.keyChanged
-      ? {
-          status: { not: 'REJECTED' },
-          OR: [{ createdAt: { lt: c.self.createdAt } }, { status: { in: ['PENDING', 'APPROVED'] } }],
-        }
-      : { status: { not: 'REJECTED' } };
-  if (await tx.vehicleSubmission.count({ where: { ...others, registrationKey: c.registration.key, ...claims } })) {
-    flags.push('DUPLICATE_REGISTRATION');
-  }
-
   if (
     c.photo &&
     (await tx.vehicleImage.count({
       where: {
         campaignId: c.campaignId,
         sha256: c.photo.sha256,
-        submissionId: { not: null },
-        ...(c.self ? { NOT: { submissionId: c.self.id } } : {}),
+        submission: { ...registered, ...(c.selfId ? { id: { not: c.selfId } } : {}) },
       },
     }))
   ) {
@@ -303,6 +282,7 @@ async function createSubmission(user: AuthUser, key: string, body: z.output<type
     const photo = await requireFreshImage(tx, user, body.campaignId, body.imageId);
 
     await lockKeys(tx, [vehicleLock(body.campaignId, registration.key)]);
+    await requireUnregistered(tx, body.campaignId, registration.key);
     const flags = await findFlags(tx, {
       campaignId: body.campaignId,
       registration,
@@ -310,7 +290,6 @@ async function createSubmission(user: AuthUser, key: string, body: z.output<type
       expectedOccupancy,
       photo,
     });
-    const status = statusFor(flags);
     const { id } = await tx.vehicleSubmission.create({
       data: {
         campaignId: body.campaignId,
@@ -322,11 +301,11 @@ async function createSubmission(user: AuthUser, key: string, body: z.output<type
         reportedPassengers,
         expectedOccupancy,
         remarks,
-        status,
+        status: 'APPROVED',
         flags,
         idempotencyKey: key,
         requestHash,
-        auditLogs: { create: { actorId: user.id, action: 'SUBMITTED', toStatus: status } },
+        auditLogs: { create: { actorId: user.id, action: 'SUBMITTED', toStatus: 'APPROVED' } },
       },
     });
     await tx.vehicleImage.update({ where: { id: body.imageId }, data: { submissionId: id } });
@@ -380,9 +359,7 @@ async function correctSubmission(user: AuthUser, id: string, body: z.output<type
     const row = await lockSubmission(tx, id, body.version, registration?.key);
     // The type was read before the lock; an unchanged version proves it is still current.
     if (row.vehicleTypeId !== found.vehicleTypeId) throw stale();
-    if (!isAdmin && (row.status === 'APPROVED' || row.status === 'REJECTED')) {
-      throw conflict('ALREADY_REVIEWED', 'This entry has already been reviewed and cannot be changed.');
-    }
+    if (row.status === 'REJECTED') throw notFound('Vehicle entry');
 
     const next = registration ?? {
       number: row.registrationNumber,
@@ -400,15 +377,15 @@ async function correctSubmission(user: AuthUser, id: string, body: z.output<type
       newPhoto ??
       (currentPhoto ? { ...currentPhoto, submittedAt: currentPhoto.submittedAt ?? currentPhoto.createdAt } : null);
 
+    await requireUnregistered(tx, row.campaignId, next.key, id);
     const flags = await findFlags(tx, {
       campaignId: row.campaignId,
       registration: next,
       reportedPassengers,
       expectedOccupancy,
       photo,
-      self: { id, createdAt: row.createdAt, keyChanged: next.key !== row.registrationKey },
+      selfId: id,
     });
-    const status = statusFor(flags);
 
     const changes: Record<string, { from: unknown; to: unknown }> = {};
     const note = (field: string, from: unknown, to: unknown) => {
@@ -437,16 +414,15 @@ async function correctSubmission(user: AuthUser, id: string, body: z.output<type
         reportedPassengers,
         expectedOccupancy,
         remarks,
-        status,
+        status: 'APPROVED',
         flags,
-        reviewNote: null,
         version: { increment: 1 },
         auditLogs: {
           create: {
             actorId: user.id,
             action: 'CORRECTED',
             fromStatus: row.status,
-            toStatus: status,
+            toStatus: 'APPROVED',
             changes: changes as Prisma.InputJsonObject,
           },
         },
@@ -456,97 +432,28 @@ async function correctSubmission(user: AuthUser, id: string, body: z.output<type
   return loadDetail(user, id);
 }
 
-// --- Verify ----------------------------------------------------------------
+// --- Remove ----------------------------------------------------------------
 
-type Decision = 'APPROVED' | 'REJECTED' | 'NEEDS_CORRECTION';
-
-const ALLOWED_FROM: Record<Decision, readonly SubmissionStatus[]> = {
-  APPROVED: ['PENDING', 'FLAGGED', 'NEEDS_CORRECTION', 'REJECTED'],
-  REJECTED: ['PENDING', 'FLAGGED', 'NEEDS_CORRECTION', 'APPROVED'],
-  NEEDS_CORRECTION: ['PENDING', 'FLAGGED'],
-};
-
-async function decide(user: AuthUser, id: string, decision: Decision, version: number, note: string | null) {
-  if (!(await db.vehicleSubmission.count({ where: { id } }))) throw notFound('Vehicle entry');
+/** Hides a wrong entry and frees its number. The record itself is kept. */
+async function removeSubmission(user: AuthUser, id: string, version: number): Promise<void> {
+  if (!(await db.vehicleSubmission.count({ where: { id, ...registered } }))) throw notFound('Vehicle entry');
   await withTransaction(async (tx) => {
     const row = await lockSubmission(tx, id, version);
-    if (!ALLOWED_FROM[decision].includes(row.status)) {
-      throw conflict('NOT_ALLOWED_NOW', 'This action is not possible for the current status.');
-    }
-    if (decision === 'NEEDS_CORRECTION' && row.campaign.status !== 'ACTIVE') {
-      throw conflict('CAMPAIGN_NOT_ACTIVE', 'Corrections are possible only while the campaign is active.');
-    }
-
-    if (decision === 'APPROVED') {
-      const rivals = await tx.vehicleSubmission.findMany({
-        where: {
-          campaignId: row.campaignId,
-          registrationKey: row.registrationKey,
-          id: { not: id },
-          status: { in: ['APPROVED', 'PENDING'] },
-        },
-      });
-      const approved = rivals.find((r) => r.status === 'APPROVED');
-      if (approved) {
-        throw conflict('VEHICLE_ALREADY_APPROVED', 'This vehicle is already approved in this campaign.', {
-          submissionId: approved.id,
-        });
-      }
-      // The administrator chose this entry, so the other claim becomes the duplicate.
-      for (const rival of rivals) {
-        await tx.vehicleSubmission.update({
-          where: { id: rival.id },
-          data: {
-            status: 'FLAGGED',
-            flags: [...new Set([...rival.flags, SubmissionFlag.DUPLICATE_REGISTRATION])],
-            version: { increment: 1 },
-            auditLogs: {
-              create: { actorId: user.id, action: 'AUTO_FLAGGED', fromStatus: rival.status, toStatus: 'FLAGGED' },
-            },
-          },
-        });
-      }
-    }
-
+    if (row.status === 'REJECTED') throw notFound('Vehicle entry');
     await tx.vehicleSubmission.update({
       where: { id },
       data: {
-        status: decision,
-        reviewNote: note,
+        status: 'REJECTED',
         version: { increment: 1 },
         auditLogs: {
-          create: {
-            actorId: user.id,
-            action: decision === 'NEEDS_CORRECTION' ? 'CORRECTION_REQUESTED' : decision,
-            fromStatus: row.status,
-            toStatus: decision,
-            note,
-          },
+          create: { actorId: user.id, action: 'REJECTED', fromStatus: row.status, toStatus: 'REJECTED' },
         },
       },
     });
   });
-  return loadDetail(user, id);
 }
 
 // --- Routes ----------------------------------------------------------------
-
-const decisionRoute = (action: string, decision: Decision, summary: string, noteRequired: boolean) =>
-  route({
-    method: 'post',
-    path: `/submissions/:id/${action}`,
-    tag: 'Verification',
-    summary,
-    access: 'ADMIN',
-    params: idParams,
-    body: z.object({
-      /** The version the administrator was looking at. */
-      version: z.number().int(),
-      note: noteRequired ? text(500) : optionalText(500),
-    }),
-    response: detailView,
-    handler: ({ user, params, body }) => decide(user, params.id, decision, body.version, body.note ?? null),
-  });
 
 export const submissionRoutes = [
   route({
@@ -577,7 +484,6 @@ export const submissionRoutes = [
       campaignId: z.uuid().optional(),
       mandalId: z.uuid().optional(),
       vehicleTypeId: z.uuid().optional(),
-      status: z.enum(SubmissionStatus).optional(),
       search: z.string().max(40).optional(),
       /** Only entries whose photograph has a location or time warning. */
       photoWarning: queryBoolean.optional(),
@@ -593,7 +499,6 @@ export const submissionRoutes = [
             campaignId: query.campaignId,
             mandalId: query.mandalId,
             vehicleTypeId: query.vehicleTypeId,
-            status: query.status,
             ...(query.photoWarning ? { flags: { hasSome: [...EVIDENCE_FLAGS] } } : {}),
             ...(search ? { registrationNumber: { contains: search } } : {}),
           },
@@ -615,7 +520,7 @@ export const submissionRoutes = [
     method: 'get',
     path: '/submissions/:id',
     tag: 'Vehicle submissions',
-    summary: 'One entry with its photograph details; administrators also get matching entries and the audit history',
+    summary: 'One entry with its photograph details; administrators also get the history',
     access: 'ANY',
     params: idParams,
     response: detailView,
@@ -625,14 +530,22 @@ export const submissionRoutes = [
     method: 'patch',
     path: '/submissions/:id',
     tag: 'Vehicle submissions',
-    summary: 'Correct an entry; it is checked for duplicates again and returns to review',
+    summary: 'Correct an entry; it is checked for duplicates again',
     access: 'ANY',
     params: idParams,
     body: correctBody,
     response: detailView,
     handler: ({ user, params, body }) => correctSubmission(user, params.id, body),
   }),
-  decisionRoute('approve', 'APPROVED', 'Approve an entry', false),
-  decisionRoute('reject', 'REJECTED', 'Reject an entry, with a reason', true),
-  decisionRoute('request-correction', 'NEEDS_CORRECTION', 'Ask the mandal president to correct an entry', true),
+  route({
+    method: 'delete',
+    path: '/submissions/:id',
+    tag: 'Vehicle submissions',
+    summary: 'Remove a wrong entry; it no longer counts and its number can be registered again',
+    access: 'ADMIN',
+    params: idParams,
+    /** The version the administrator was looking at. */
+    query: z.object({ version: z.coerce.number().int() }),
+    handler: ({ user, params, query }) => removeSubmission(user, params.id, query.version),
+  }),
 ];

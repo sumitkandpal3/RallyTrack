@@ -7,7 +7,6 @@ import {
   as,
   campaign,
   capture,
-  decide,
   NO_LOCATION,
   photo,
   president,
@@ -38,7 +37,7 @@ describe('recording where and when', () => {
     const before = Date.now();
     const [capturedAt, locatedAt] = [ago(12), ago(11)];
     const { id: entryId, status, flags } = await entry({ capturedAt, locatedAt, address: 'Nainital Road, Haldwani' });
-    expect({ status, flags }).toEqual({ status: 'PENDING', flags: [] });
+    expect({ status, flags }).toEqual({ status: 'APPROVED', flags: [] });
 
     const { photo: seen } = (await as(boss).get(`/submissions/${entryId}`).expect(200)).body.data;
     expect(seen).toMatchObject({
@@ -92,26 +91,23 @@ describe('recording where and when', () => {
 
 describe('warnings', () => {
   it.each([
-    ['no location', NO_LOCATION, 'FLAGGED', ['LOCATION_MISSING']],
-    ['a location supplied by an app', { mocked: 'true' }, 'FLAGGED', ['MOCK_LOCATION']],
-    ['poor accuracy', { accuracy: '100.5' }, 'PENDING', ['LOCATION_UNRELIABLE']],
-    ['unknown accuracy', { accuracy: '0' }, 'PENDING', ['LOCATION_UNRELIABLE']],
-    ['accuracy at the limit', { accuracy: '100' }, 'PENDING', []],
-    ['an old reading', { locatedAt: ago(10) }, 'PENDING', ['LOCATION_UNRELIABLE']],
-    ['late submission', { capturedAt: ago(45), locatedAt: ago(45) }, 'PENDING', ['CAPTURE_TIME_GAP']],
-    ['a clock set ahead', { capturedAt: ago(-10), locatedAt: ago(-10) }, 'PENDING', ['CAPTURE_TIME_GAP']],
-  ])('marks %s', async (_name, changes, status, flags) => {
-    expect(await entry(changes)).toMatchObject({ status, flags });
-  });
-
-  it('lets the administrator approve an entry in spite of a warning', async () => {
-    expect((await decide(boss, await entry(NO_LOCATION), 'approve')).status).toBe(200);
+    ['no location', NO_LOCATION, ['LOCATION_MISSING']],
+    ['a location supplied by an app', { mocked: 'true' }, ['MOCK_LOCATION']],
+    ['poor accuracy', { accuracy: '100.5' }, ['LOCATION_UNRELIABLE']],
+    ['unknown accuracy', { accuracy: '0' }, ['LOCATION_UNRELIABLE']],
+    ['accuracy at the limit', { accuracy: '100' }, []],
+    ['an old reading', { locatedAt: ago(10) }, ['LOCATION_UNRELIABLE']],
+    ['late submission', { capturedAt: ago(45), locatedAt: ago(45) }, ['CAPTURE_TIME_GAP']],
+    ['a clock set ahead', { capturedAt: ago(-10), locatedAt: ago(-10) }, ['CAPTURE_TIME_GAP']],
+  ])('marks %s', async (_name, changes, flags) => {
+    // A warning is only a note: the entry is registered either way.
+    expect(await entry(changes)).toMatchObject({ status: 'APPROVED', flags });
   });
 
   it('keeps the warnings of the photograph when only the text is corrected', async () => {
     const late = await entry({ capturedAt: ago(45), locatedAt: ago(45), mocked: 'true' });
     const res = await as(a).patch(`/submissions/${late.id}`).send({ version: late.version, remarks: 'Checked' });
-    expect(res.body.data).toMatchObject({ status: 'FLAGGED', flags: ['MOCK_LOCATION', 'CAPTURE_TIME_GAP'] });
+    expect(res.body.data).toMatchObject({ flags: ['MOCK_LOCATION', 'CAPTURE_TIME_GAP'] });
   });
 
   it('does not add a time gap because a correction comes later', async () => {
@@ -122,14 +118,14 @@ describe('warnings', () => {
       data: { capturedAt: captured, locatedAt: captured, submittedAt: stored },
     });
     const res = await as(a).patch(`/submissions/${good.id}`).send({ version: good.version, remarks: 'Next day' });
-    expect(res.body.data).toMatchObject({ status: 'PENDING', flags: [] });
+    expect(res.body.data).toMatchObject({ flags: [] });
   });
 
   it('judges a retaken photograph on its own details', async () => {
     const bad = await entry(NO_LOCATION);
     const imageId = await uploaded(a, id, { latitude: '29.3000' });
     const res = await as(a).patch(`/submissions/${bad.id}`).send({ version: bad.version, imageId }).expect(200);
-    expect(res.body.data).toMatchObject({ status: 'PENDING', flags: [], photo: { id: imageId } });
+    expect(res.body.data).toMatchObject({ flags: [], photo: { id: imageId } });
     expect(res.body.data.photo.location.latitude).toBe(29.3);
   });
 

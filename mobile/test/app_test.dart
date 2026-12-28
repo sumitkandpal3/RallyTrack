@@ -12,6 +12,7 @@ import 'package:rallytrack/data/draft_store.dart';
 import 'package:rallytrack/data/models.dart';
 import 'package:rallytrack/features/president/camera.dart';
 import 'package:rallytrack/features/president/locator.dart';
+import 'package:rallytrack/features/president/plate_reader.dart';
 import 'package:geocoding/geocoding.dart' show Placemark;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,6 +48,20 @@ class FakeLocator extends Locator {
   Future<String?> address(CapturedLocation at) async => 'Address at ${at.latitude}';
 }
 
+class FakePlateReader extends PlateReader {
+  /// One answer for each photograph: a number, null or a later answer. The last one repeats.
+  List<Object?> answers = [null];
+  int photos = 0;
+  @override
+  Future<void> prepare() async {}
+  @override
+  Future<String?> read(File photo) async {
+    photos++;
+    final answer = answers.length > 1 ? answers.removeAt(0) : answers.first;
+    return answer is Future<String?> ? await answer : answer as String?;
+  }
+}
+
 /// Real file operations never finish inside a widget test.
 class FakeDraftStore extends DraftStore {
   FakeDraftStore(super.prefs);
@@ -70,49 +85,22 @@ CapturedLocation located({double latitude = 29.5, double accuracy = 8, bool mock
 void main() {
   late FakeCamera camera;
   late FakeLocator locator;
+  late FakePlateReader plates;
   setUp(() {
     camera = FakeCamera();
     locator = FakeLocator();
+    plates = FakePlateReader();
   });
 
   Reply answer(Call c, {bool admin = false}) => switch (c.path) {
     '/auth/login' || '/auth/refresh' => ok(sessionJson(1, admin: admin)),
     '/auth/logout' => ok(null),
     '/campaigns' => page([campaignJson]),
-    '/campaigns/c1/my-summary' => ok({
-      'totals': countsJson,
-      'recent': [submissionJson(status: 'FLAGGED', flags: const ['DUPLICATE_REGISTRATION'])],
-    }),
-    '/campaigns/c1/dashboard' => ok({
-      'totals': {...countsJson, 'participatingMandals': 1, 'assignedMandals': 2},
-      'attendance': {
-        'estimated': 1055,
-        'reportedPassengers': 900,
-        'vehiclesWithReport': 5,
-        'defaultEstimate': 155,
-        'confirmed': null,
-      },
-      'mandals': [
-        {
-          ...countsJson,
-          'mandal': {'id': 'm1', 'name': 'Haldwani', 'nameHi': 'हल्द्वानी'},
-          'presidentName': 'Ramesh',
-          'estimatedAttendance': 1055,
-        },
-      ],
-      'vehicleTypes': [
-        {
-          ...countsJson,
-          'vehicleType': {'id': 't1', 'nameEn': 'Bolero', 'nameHi': 'बोलेरो'},
-          'estimatedAttendance': 1055,
-        },
-      ],
-      'recent': [submissionJson()],
-    }),
+    '/campaigns/c1/summary' => ok(summaryJson),
     '/submissions' => page([submissionJson()]),
+    '/submissions/s1' when c.method == 'DELETE' => ok(null),
     '/submissions/s1' => ok({
-      ...submissionJson(status: 'FLAGGED', flags: const ['DUPLICATE_REGISTRATION']),
-      'matches': [submissionJson(id: 's2')],
+      ...submissionJson(flags: const ['HIGH_PASSENGER_COUNT']),
       'history': <Object>[],
     }),
     '/vehicle-types' => ok([vehicleTypeJson]),
@@ -146,6 +134,7 @@ void main() {
           apiProvider.overrideWithValue(fake.client(MemoryTokens(signedIn ? 'refresh-0' : null))),
           cameraProvider.overrideWithValue(camera),
           locatorProvider.overrideWithValue(locator),
+          plateReaderProvider.overrideWithValue(plates),
           draftStoreProvider.overrideWithValue(FakeDraftStore(preferences)),
         ],
         child: const RallyTrackApp(),
@@ -170,16 +159,48 @@ void main() {
     correct = true;
     await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
-    expect(find.text('Namaste, Ramesh'), findsOneWidget);
+    expect(find.text('Vehicles registered'), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(3));
   });
 
-  testWidgets('home shows the figures and warns about a duplicate', (tester) async {
-    await start(tester);
-    expect(find.text('Mandal: Haldwani'), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Under check'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Under check'), findsOneWidget);
+  for (final admin in [false, true]) {
+    testWidgets('home shows two figures and one bar per president, nothing else (admin: $admin)', (tester) async {
+      await start(tester, admin: admin);
+      final texts = tester
+          .widgetList<Text>(find.descendant(of: find.byType(ListView), matching: find.byType(Text)))
+          .map((t) => t.data);
+      expect(texts, [
+        '12', 'Vehicles registered', //
+        '3', 'Mandal presidents', //
+        'Sunita', '8', 'Ramesh', '4', 'Mohan', '0',
+      ]);
+      final bars = tester.widgetList<FractionallySizedBox>(
+        find.descendant(of: find.byType(ListView), matching: find.byType(FractionallySizedBox)),
+      );
+      expect(bars.map((b) => b.widthFactor), [1, 0.5, 0]);
+      expect(find.text('Add Vehicle'), admin ? findsNothing : findsOneWidget);
+    });
+  }
+
+  testWidgets('home lets someone with several campaigns switch in the title', (tester) async {
+    await start(
+      tester,
+      server: FakeServer(
+        (c) => switch (c.path) {
+          '/campaigns' => page([
+            campaignJson,
+            {...campaignJson, 'id': 'c2', 'name': 'Vikas Yatra'},
+          ]),
+          '/campaigns/c2/summary' => ok({'vehicles': 77, 'presidents': <Object>[]}),
+          _ => answer(c),
+        },
+      ),
+    );
+    await tester.tap(find.text('Jan Sabha'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vikas Yatra'));
+    await tester.pumpAndSettle();
+    expect(find.text('77'), findsOneWidget);
   });
 
   testWidgets('the form asks for what is missing and sends nothing', (tester) async {
@@ -223,6 +244,81 @@ void main() {
     await tester.scrollUntilVisible(finder, 120, scrollable: openPage());
     await tester.pumpAndSettle();
   }
+
+  String number(WidgetTester tester) =>
+      tester.widget<TextFormField>(find.byType(TextFormField, skipOffstage: false).first).controller!.text;
+  final numberField = find.widgetWithText(TextFormField, 'Vehicle number');
+
+  Future<void> retake(WidgetTester tester) async {
+    await tester.scrollUntilVisible(find.text('Retake'), -120, scrollable: openPage());
+    await tester.pump();
+    await tester.tap(find.text('Retake'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  testWidgets('the number is read from the photograph and can be corrected', (tester) async {
+    final reading = Completer<String?>();
+    plates.answers = [reading.future];
+    await start(tester);
+    await takePhoto(tester);
+    await tester.scrollUntilVisible(numberField, 120, scrollable: openPage());
+    final spinner = find.descendant(of: numberField, matching: find.byType(CircularProgressIndicator));
+    expect(spinner, findsOneWidget);
+    expect(find.text('Reading the number plate…'), findsOneWidget);
+    reading.complete('UK04AB1234');
+    await tester.pumpAndSettle();
+    expect(number(tester), 'UK04AB1234');
+    expect(spinner, findsNothing);
+    expect(find.textContaining('Read from the photograph'), findsOneWidget);
+    await tester.enterText(numberField, 'UK04AB1235');
+    await tester.pumpAndSettle();
+    expect(number(tester), 'UK04AB1235');
+    expect(find.textContaining('Read from the photograph'), findsNothing);
+  });
+
+  testWidgets('an unreadable plate leaves the choice to type or retake', (tester) async {
+    plates.answers = [null, 'UK04AB1234'];
+    await start(tester);
+    await takePhoto(tester);
+    await show(tester, find.textContaining('The number could not be read'));
+    expect(number(tester), '');
+    await retake(tester);
+    await tester.pumpAndSettle();
+    expect(number(tester), 'UK04AB1234');
+  });
+
+  testWidgets('a typed number is never overwritten', (tester) async {
+    final slow = Completer<String?>();
+    plates.answers = [slow.future, 'UK04XX9999'];
+    await start(tester);
+    await takePhoto(tester);
+    await tester.scrollUntilVisible(numberField, 120, scrollable: openPage());
+    await tester.enterText(numberField, 'UK04AB1234');
+    slow.complete('UK04ZZ0001');
+    await tester.pumpAndSettle();
+    expect(number(tester), 'UK04AB1234');
+    await retake(tester);
+    await tester.pumpAndSettle();
+    expect(number(tester), 'UK04AB1234');
+    expect(plates.photos, 1);
+  });
+
+  testWidgets('a new photograph drops the number read from the old one', (tester) async {
+    final late = Completer<String?>();
+    plates.answers = ['UK04AB1234', late.future, null];
+    await start(tester);
+    await takePhoto(tester);
+    await tester.pumpAndSettle();
+    expect(number(tester), 'UK04AB1234');
+    await retake(tester);
+    expect(number(tester), '');
+    await retake(tester);
+    late.complete('UK04CD5678');
+    await tester.pumpAndSettle();
+    expect(number(tester), '', reason: 'the answer belonged to a photograph that was replaced');
+    expect(find.textContaining('The number could not be read', skipOffstage: false), findsOneWidget);
+  });
 
   testWidgets('a photograph shows when and where it was taken, and neither can be edited', (tester) async {
     await start(tester);
@@ -390,28 +486,62 @@ void main() {
     expect(find.widgetWithText(TextFormField, 'UK04AB7777'), findsOneWidget);
   });
 
-  testWidgets('the administrator sees four tabs and separate attendance figures', (tester) async {
-    await start(tester, admin: true);
-    expect(find.byType(NavigationDestination), findsNWidgets(4));
-    await tester.scrollUntilVisible(find.text('Confirmed at the event'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text('1,055'), findsOneWidget);
-    expect(find.text('900'), findsOneWidget);
-    expect(find.text('Not recorded'), findsOneWidget);
-  });
-
-  testWidgets('approving a flagged entry repeats the warning first', (tester) async {
+  testWidgets('an entry needs no approval and can be removed by the administrator', (tester) async {
     final server = await start(tester, admin: true);
+    expect(find.byType(NavigationDestination), findsNWidgets(4));
     await tester.tap(find.text('Vehicles'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('UK04AB1234').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Approve'));
+    expect(find.text('Approve'), findsNothing);
+    expect(find.textContaining('unusually high'), findsOneWidget);
+    await tester.tap(find.text('Remove vehicle'));
     // The button keeps spinning behind the dialog, so this never "settles".
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.textContaining('This entry needs attention'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    expect(server.calls.where((c) => c.method == 'DELETE'), isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove vehicle').last);
     await tester.pumpAndSettle();
-    expect(server.calls.where((c) => c.path.endsWith('/approve')), isEmpty);
+    expect(server.calls.singleWhere((c) => c.method == 'DELETE').query, {'version': 1});
+    expect(find.text('Vehicle details'), findsNothing);
+  });
+
+  testWidgets('a vehicle is registered at once, and a taken number is explained', (tester) async {
+    var taken = true;
+    await start(
+      tester,
+      server: FakeServer(
+        (c) => switch (c.path) {
+          '/campaigns/c1/images' => ok({'id': 'i1'}),
+          '/submissions' when c.method == 'POST' =>
+            taken ? refuse(409, 'VEHICLE_ALREADY_REGISTERED') : ok(submissionJson(flags: const ['MOCK_LOCATION'])),
+          _ => answer(c),
+        },
+      ),
+    );
+    await takePhoto(tester);
+    await show(tester, find.text('Bolero'));
+    await tester.enterText(find.byType(TextFormField).first, 'UK04AB1234');
+    await tester.tap(find.text('Bolero'));
+    await tester.pumpAndSettle();
+    // Reading the photograph file needs real time.
+    Future<void> submit() async {
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Submit vehicle'));
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await submit();
+    expect(find.textContaining('already registered in this campaign'), findsOneWidget);
+    expect(find.textContaining('You can submit it again'), findsNothing);
+    taken = false;
+    await submit();
+    expect(find.text('Vehicle registered'), findsOneWidget);
+    expect(find.textContaining('false location'), findsNothing);
   });
 
   testWidgets('logging out returns to the login screen', (tester) async {
@@ -445,7 +575,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     online = false;
-    await tester.fling(find.text('Namaste, Ramesh'), const Offset(0, 400), 1000);
+    await tester.fling(find.text('Vehicles registered'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add Vehicle'));
     await tester.pumpAndSettle();

@@ -22,6 +22,9 @@ enum CampaignStatus {
   COMPLETED
 }
 
+/// Entries are created as APPROVED (registered) and become REJECTED when an
+/// administrator removes them. The other values are left from an earlier approval
+/// step and are no longer written.
 enum SubmissionStatus {
   PENDING
   FLAGGED
@@ -30,7 +33,9 @@ enum SubmissionStatus {
   REJECTED
 }
 
+/// Notes for the administrator. They never hold an entry back.
 enum SubmissionFlag {
+  /// No longer written: a second registration is refused.
   DUPLICATE_REGISTRATION
   DUPLICATE_PHOTO
   UNUSUAL_REGISTRATION
@@ -176,7 +181,7 @@ model VehicleSubmission {
   /// Occupancy setting copied from the vehicle type; frozen once the campaign completes.
   expectedOccupancy  Int              @map("expected_occupancy")
   remarks            String?          @db.VarChar(500)
-  status             SubmissionStatus @default(PENDING)
+  status             SubmissionStatus @default(APPROVED)
   flags              SubmissionFlag[]
   reviewNote         String?          @map("review_note") @db.VarChar(500)
   /// Optimistic lock: an administrator can only decide on the version they saw.

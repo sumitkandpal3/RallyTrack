@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -104,14 +103,13 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
   late final _name = TextEditingController(text: widget.campaign?.name);
   late final _venue = TextEditingController(text: widget.campaign?.venue);
   late final _description = TextEditingController(text: widget.campaign?.description);
-  late final _confirmed = TextEditingController(text: widget.campaign?.confirmedAttendance?.toString());
   late DateTime? _date = widget.campaign?.date;
   late CampaignStatus _status = widget.campaign?.status ?? CampaignStatus.upcoming;
   late final Set<String> _mandals = {...?widget.campaign?.mandalIds};
 
   @override
   void dispose() {
-    for (final c in [_name, _venue, _description, _confirmed]) {
+    for (final c in [_name, _venue, _description]) {
       c.dispose();
     }
     super.dispose();
@@ -131,10 +129,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
     if (campaign == null) {
       await api.post('/campaigns', body);
     } else {
-      await api.patch('/campaigns/${campaign.id}', {
-        ...body,
-        'confirmedAttendance': int.tryParse(_confirmed.text),
-      });
+      await api.patch('/campaigns/${campaign.id}', body);
     }
   }
 
@@ -205,13 +200,6 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
           onChanged: (s) => _status = s ?? _status,
         ),
         _MandalPicker(selected: _mandals),
-        if (campaign != null)
-          TextFormField(
-            controller: _confirmed,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
-            decoration: InputDecoration(labelText: l.confirmedAttendance, helperText: l.confirmedAttendanceHelp),
-          ),
       ],
       footer: [
         if (campaign != null) ...[

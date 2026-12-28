@@ -20,8 +20,7 @@ export function isUniqueViolation(error: unknown, constraint?: string): boolean 
 function isRetryable(error: unknown): boolean {
   return (
     (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') ||
-    isUniqueViolation(error, 'uq_submission_unflagged_registration') ||
-    isUniqueViolation(error, 'uq_submission_approved_registration')
+    isUniqueViolation(error, 'uq_submission_registration')
   );
 }
 

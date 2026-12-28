@@ -40,7 +40,9 @@ const toView = (c: CampaignRow) => ({
   status: c.status,
 });
 
-const counts = { _count: { select: { mandals: true, submissions: true } } } as const;
+const counts = {
+  _count: { select: { mandals: true, submissions: { where: { status: { not: 'REJECTED' } } } } },
+} as const;
 type AdminRow = CampaignRow & {
   confirmedAttendance: number | null;
   _count: { mandals: number; submissions: number };

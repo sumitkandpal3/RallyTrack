@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import 'camera.dart';
 import 'entry_submitter.dart';
 import 'locator.dart';
 import 'photo_evidence.dart';
+import 'plate_reader.dart';
 
 /// Registers a new vehicle, or corrects an entry that is still under review.
 class EntryScreen extends ConsumerStatefulWidget {
@@ -38,6 +40,7 @@ class EntryScreen extends ConsumerStatefulWidget {
 
 class _EntryScreenState extends ConsumerState<EntryScreen> {
   final _form = GlobalKey<FormState>();
+  final _registrationField = GlobalKey<FormFieldState<String>>();
   final _scroll = ScrollController();
   late final Draft _draft = widget.draft;
   late final _registration = TextEditingController(text: _draft.registration);
@@ -50,6 +53,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
 
   /// Runs while the form is being filled in, so it rarely costs any waiting.
   Future<void>? _locating;
+  bool _readingPlate = false;
+  bool _plateUnreadable = false;
   ApiFailure? _failure;
   bool _photoMissing = false;
   bool _typeMissing = false;
@@ -57,6 +62,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   double? _progress;
 
   bool get _isNew => widget.original == null;
+  bool get _isDuplicate => _failure?.code == 'VEHICLE_ALREADY_REGISTERED';
   DraftStore get _drafts => ref.read(draftStoreProvider);
 
   @override
@@ -82,12 +88,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     final file = await _drafts.photo(_draft.photoFile!);
     if (!file.existsSync() || _draft.capturedAt == null) {
       // The phone cleared its storage: ask for a new photograph.
-      _draft.replacePhoto(null);
+      _replacePhoto(null);
       return;
     }
     if (!mounted) return;
     setState(() => _photo = file);
     if (_draft.location == null && _draft.canStillLocate) _startLocating();
+    unawaited(_readPlate());
   }
 
   void _startLocating({bool ask = false}) {
@@ -132,6 +139,35 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     _remember();
   }
 
+  void _replacePhoto(String? file, {DateTime? capturedAt}) {
+    _draft.replacePhoto(file, capturedAt: capturedAt);
+    // It no longer holds a number that was read from the previous photograph.
+    if (_registration.text != _draft.registration) _registration.text = _draft.registration;
+  }
+
+  /// Fills in the number from the photograph, unless the person typed one.
+  Future<void> _readPlate() async {
+    final photo = _draft.photoFile;
+    final wanted = _registration.text.isEmpty;
+    setState(() {
+      _readingPlate = wanted;
+      _plateUnreadable = false;
+    });
+    if (!wanted) return;
+    final number = await ref.read(plateReaderProvider).read(_photo!);
+    if (!mounted || _draft.photoFile != photo) return;
+    setState(() {
+      _readingPlate = false;
+      _plateUnreadable = number == null;
+    });
+    if (number == null || _registration.text.isNotEmpty) return;
+    _draft.plateRead = number;
+    _registration.text = number;
+    // Takes away "enter a valid number" if that was already showing.
+    final field = _registrationField.currentState;
+    if (field?.hasError ?? false) field!.validate();
+  }
+
   void _remember() {
     _draft
       ..registration = _registration.text
@@ -148,11 +184,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       // Asked now, so that the position can be read the moment the photograph exists.
       await ref.read(locatorProvider).askPermission();
       await _drafts.cameraOpened();
+      unawaited(ref.read(plateReaderProvider).prepare());
       final path = await ref.read(cameraProvider).take();
       if (path == null) return;
       final capturedAt = DateTime.now();
       final previous = _draft.photoFile;
-      _draft.replacePhoto(await _drafts.keepPhoto(path), capturedAt: capturedAt);
+      _replacePhoto(await _drafts.keepPhoto(path), capturedAt: capturedAt);
       _remember();
       await _drafts.deletePhoto(previous);
       final file = await _drafts.photo(_draft.photoFile!);
@@ -162,6 +199,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
         _photoMissing = false;
       });
       _startLocating();
+      unawaited(_readPlate());
     } on CameraProblem catch (problem) {
       if (mounted) setState(() => _cameraProblem = problem);
     } on FileSystemException {
@@ -205,9 +243,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       if (!mounted) return;
       ref.read(revisionProvider.notifier).bump();
       if (_isNew) {
-        await Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => _SubmittedScreen(submission: result)),
-        );
+        await Navigator.of(
+          context,
+        ).pushReplacement(MaterialPageRoute<void>(builder: (_) => _SubmittedScreen(submission: result)));
       } else {
         context.notify(context.l.correctionSent);
         Navigator.pop(context);
@@ -272,22 +310,33 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
               controller: _scroll,
               padding: const EdgeInsets.all(Gap.l),
               children: [
-                if (widget.original?.reviewNote case final note?) ...[
-                  Notice(tone: Tone.waiting, icon: Icons.message_rounded, title: l.adminNote, lines: [note]),
-                  const SizedBox(height: Gap.l),
-                ],
                 _photoSection(),
                 const SizedBox(height: Gap.xl),
-                TextFormField(
-                  controller: _registration,
-                  inputFormatters: const [RegistrationFormatter()],
-                  textCapitalization: TextCapitalization.characters,
-                  keyboardType: TextInputType.visiblePassword, // Letters and digits, no suggestions.
-                  autocorrect: false,
-                  textInputAction: TextInputAction.done,
-                  style: context.text.titleLarge?.copyWith(letterSpacing: 1.5),
-                  validator: (v) => isPossibleRegistration(v ?? '') ? null : l.registrationInvalid,
-                  decoration: InputDecoration(labelText: l.registrationNumber, hintText: l.registrationHint),
+                ListenableBuilder(
+                  listenable: _registration,
+                  builder: (context, _) => TextFormField(
+                    key: _registrationField,
+                    controller: _registration,
+                    inputFormatters: const [RegistrationFormatter()],
+                    textCapitalization: TextCapitalization.characters,
+                    keyboardType: TextInputType.visiblePassword, // Letters and digits, no suggestions.
+                    autocorrect: false,
+                    textInputAction: TextInputAction.done,
+                    style: context.text.titleLarge?.copyWith(letterSpacing: 1.5),
+                    validator: (v) => isPossibleRegistration(v ?? '') ? null : l.registrationInvalid,
+                    decoration: InputDecoration(
+                      labelText: l.registrationNumber,
+                      hintText: l.registrationHint,
+                      helperText: _plateHelp,
+                      helperMaxLines: 3,
+                      suffixIcon: _readingPlate
+                          ? const Padding(
+                              padding: EdgeInsets.all(14),
+                              child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                            )
+                          : null,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: Gap.xl),
                 _typeSection(),
@@ -327,7 +376,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
                     tone: Tone.bad,
                     icon: _failure!.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
                     title: _failure!.message(l),
-                    lines: [if (_isNew) l.draftKept],
+                    // An already registered vehicle will not go through by trying again.
+                    lines: [if (_isNew && !_isDuplicate) l.draftKept],
                   ),
                   const SizedBox(height: Gap.m),
                 ],
@@ -339,7 +389,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
                     _sending && _locating != null
                         ? l.locating
                         : !_sending
-                        ? (_failure != null ? l.retry : (_isNew ? l.submitVehicle : l.sendCorrection))
+                        ? (_failure != null && !_isDuplicate ? l.retry : (_isNew ? l.submitVehicle : l.sendCorrection))
                         : _progress == null
                         ? l.savingEntry
                         : l.uploadingPhoto((_progress! * 100).round()),
@@ -351,6 +401,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
         ),
       ),
     );
+  }
+
+  String? get _plateHelp {
+    final l = context.l;
+    final number = _registration.text;
+    if (_readingPlate) return number.isEmpty ? l.plateReading : null;
+    if (number.isEmpty) return _plateUnreadable ? l.plateUnreadable : null;
+    return number == _draft.plateRead ? l.plateCheck : null;
   }
 
   Widget _photoSection() {
@@ -404,7 +462,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
         ],
         const SizedBox(height: Gap.s),
         if (_photoMissing)
-          Text(l.photoRequired, style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w600)),
+          Text(
+            l.photoRequired,
+            style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w600),
+          ),
         Text(
           hasPhoto ? l.photoCheck : l.photoHelp,
           style: context.text.bodyMedium?.copyWith(color: AppColors.textMuted),
@@ -480,7 +541,6 @@ class _SubmittedScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
-    final flagged = submission.status == SubmissionStatus.flagged;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -489,31 +549,15 @@ class _SubmittedScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(
-                  flagged ? Icons.flag_rounded : Icons.check_circle_rounded,
-                  size: 80,
-                  color: flagged ? AppColors.amber : AppColors.green,
-                ),
+                const Icon(Icons.check_circle_rounded, size: 80, color: AppColors.green),
                 const SizedBox(height: Gap.l),
-                Text(
-                  flagged ? l.submittedFlagged : l.submittedTitle,
-                  textAlign: TextAlign.center,
-                  style: context.text.titleLarge,
-                ),
+                Text(l.submittedTitle, textAlign: TextAlign.center, style: context.text.titleLarge),
                 const SizedBox(height: Gap.s),
                 Text(
                   submission.registrationNumber,
                   textAlign: TextAlign.center,
                   style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 1.5),
                 ),
-                if (submission.flags.isNotEmpty) ...[
-                  const SizedBox(height: Gap.l),
-                  Notice(
-                    tone: Tone.waiting,
-                    icon: Icons.info_outline_rounded,
-                    lines: [for (final flag in submission.flags) flagText(l, flag)],
-                  ),
-                ],
                 const SizedBox(height: 40),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(60)),

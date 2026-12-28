@@ -49,9 +49,6 @@ class L10nHi extends L10n {
   String get navProfile => 'प्रोफ़ाइल';
 
   @override
-  String get navDashboard => 'डैशबोर्ड';
-
-  @override
   String get navCampaigns => 'अभियान';
 
   @override
@@ -61,17 +58,7 @@ class L10nHi extends L10n {
   String get navManagement => 'प्रबंधन';
 
   @override
-  String greeting(String name) {
-    return 'नमस्ते, $name';
-  }
-
-  @override
   String get mandalLabel => 'मंडल';
-
-  @override
-  String mandalNamed(String name) {
-    return 'मंडल: $name';
-  }
 
   @override
   String get campaign => 'अभियान';
@@ -90,58 +77,10 @@ class L10nHi extends L10n {
   String get addVehicle => 'वाहन जोड़ें';
 
   @override
-  String get recentEntries => 'हाल की प्रविष्टियाँ';
-
-  @override
   String get noEntries => 'अभी कोई वाहन नहीं';
 
   @override
-  String get noEntriesHelp =>
-      'पहला वाहन दर्ज करने के लिए \"वाहन जोड़ें\" दबाएँ।';
-
-  @override
   String get noResults => 'कुछ नहीं मिला';
-
-  @override
-  String get statSubmitted => 'दर्ज';
-
-  @override
-  String get statVerified => 'सत्यापित';
-
-  @override
-  String get statPending => 'लंबित';
-
-  @override
-  String get statFlagged => 'जाँच हेतु';
-
-  @override
-  String get statRejected => 'अस्वीकृत';
-
-  @override
-  String get statMandals => 'भाग ले रहे मंडल';
-
-  @override
-  String mandalsOf(int count, int total) {
-    return '$total में से $count';
-  }
-
-  @override
-  String get statusPending => 'लंबित';
-
-  @override
-  String get statusFlagged => 'जाँच में';
-
-  @override
-  String get statusNeedsCorrection => 'सुधार ज़रूरी';
-
-  @override
-  String get statusApproved => 'सत्यापित';
-
-  @override
-  String get statusRejected => 'अस्वीकृत';
-
-  @override
-  String get filterAll => 'सभी';
 
   @override
   String get flagDuplicateRegistration =>
@@ -201,6 +140,17 @@ class L10nHi extends L10n {
   String get registrationInvalid => 'सही वाहन नंबर लिखें, जैसे UK04AB1234।';
 
   @override
+  String get plateReading => 'नंबर प्लेट पढ़ी जा रही है…';
+
+  @override
+  String get plateCheck =>
+      'फ़ोटो से पढ़ा गया। जाँच लें और ज़रूरत हो तो सुधारें।';
+
+  @override
+  String get plateUnreadable =>
+      'नंबर पढ़ा नहीं जा सका। खुद लिखें या दोबारा फ़ोटो लें।';
+
+  @override
   String get vehicleType => 'वाहन का प्रकार';
 
   @override
@@ -249,9 +199,6 @@ class L10nHi extends L10n {
   String get submittedTitle => 'वाहन दर्ज हो गया';
 
   @override
-  String get submittedFlagged => 'दर्ज हो गया। एडमिन इसकी जाँच करेंगे।';
-
-  @override
   String get addAnother => 'एक और वाहन जोड़ें';
 
   @override
@@ -274,9 +221,6 @@ class L10nHi extends L10n {
   String get correctionSent => 'सुधार भेज दिया गया';
 
   @override
-  String get adminNote => 'एडमिन का संदेश';
-
-  @override
   String get vehicleDetails => 'वाहन की जानकारी';
 
   @override
@@ -286,9 +230,6 @@ class L10nHi extends L10n {
   String get notReported => 'नहीं बताया';
 
   @override
-  String get expectedOccupancy => 'अपेक्षित यात्री (अनुमान)';
-
-  @override
   String get submittedBy => 'दर्ज करने वाले';
 
   @override
@@ -296,9 +237,6 @@ class L10nHi extends L10n {
 
   @override
   String get remarksLabel => 'टिप्पणी';
-
-  @override
-  String get matchesTitle => 'इसी वाहन नंबर की अन्य प्रविष्टियाँ';
 
   @override
   String get historyTitle => 'इतिहास';
@@ -318,7 +256,7 @@ class L10nHi extends L10n {
   String get actionApproved => 'सत्यापित किया';
 
   @override
-  String get actionRejected => 'अस्वीकृत किया';
+  String get actionRejected => 'हटाया गया';
 
   @override
   String get actionCorrectionRequested => 'सुधार माँगा';
@@ -328,81 +266,10 @@ class L10nHi extends L10n {
       'दूसरी प्रविष्टि सत्यापित होने से डुप्लिकेट चिह्नित';
 
   @override
-  String get approve => 'सत्यापित करें';
-
-  @override
-  String get reject => 'अस्वीकृत करें';
-
-  @override
-  String get requestCorrection => 'सुधार माँगें';
-
-  @override
-  String get reason => 'कारण';
-
-  @override
-  String get reasonRequired => 'कारण लिखें।';
-
-  @override
-  String approveQuestion(String number) {
-    return 'क्या फ़ोटो वाहन नंबर $number से मेल खाती है?';
-  }
-
-  @override
-  String get approveFlagged =>
-      'इस प्रविष्टि पर ध्यान दें। सत्यापित करने से पहले ये बातें जाँचें:';
-
-  @override
   String get correctNumber => 'नंबर या प्रकार सुधारें';
 
   @override
-  String get allCampaigns => 'सभी अभियान';
-
-  @override
-  String get attendance => 'उपस्थिति';
-
-  @override
-  String get attendanceEstimated => 'अनुमानित';
-
-  @override
-  String get attendanceReported => 'मंडल अध्यक्षों द्वारा बताई गई';
-
-  @override
-  String get attendanceDefault => 'वाहन के प्रकार से अनुमानित';
-
-  @override
-  String get attendanceConfirmed => 'कार्यक्रम में पुष्ट';
-
-  @override
-  String get attendanceNotRecorded => 'दर्ज नहीं';
-
-  @override
-  String get attendanceNote =>
-      'केवल सत्यापित वाहन। अनुमान वास्तविक उपस्थिति का प्रमाण नहीं है।';
-
-  @override
-  String get vehiclesByType => 'प्रकार के अनुसार वाहन';
-
-  @override
-  String get chartVerified => 'सत्यापित';
-
-  @override
-  String get chartOther => 'असत्यापित';
-
-  @override
-  String chartValue(int verified, int total) {
-    return '$total में से $verified';
-  }
-
-  @override
-  String get byMandal => 'मंडल के अनुसार';
-
-  @override
   String get noPresident => 'कोई अध्यक्ष नहीं';
-
-  @override
-  String estimatedShort(int count) {
-    return 'अनुमानित उपस्थिति: $count';
-  }
 
   @override
   String get noCampaigns => 'अभी कोई अभियान नहीं';
@@ -454,13 +321,6 @@ class L10nHi extends L10n {
   String selectedCount(int count) {
     return '$count चुने गए';
   }
-
-  @override
-  String get confirmedAttendance => 'पुष्ट उपस्थिति (वैकल्पिक)';
-
-  @override
-  String get confirmedAttendanceHelp =>
-      'कार्यक्रम के बाद वास्तविक संख्या लिखें।';
 
   @override
   String campaignSummary(int mandals, int vehicles) {
@@ -574,7 +434,7 @@ class L10nHi extends L10n {
 
   @override
   String get occupancyHelp =>
-      'केवल उपस्थिति के अनुमान के लिए। बदलाव उन अभियानों पर लागू होगा जो पूर्ण नहीं हुए हैं।';
+      'केवल यात्रियों की असामान्य रूप से अधिक संख्या पहचानने के लिए।';
 
   @override
   String occupancyValue(int count) {
@@ -647,20 +507,6 @@ class L10nHi extends L10n {
   @override
   String get errorStale =>
       'यह प्रविष्टि बदल गई है। नई जानकारी देखकर फिर कोशिश करें।';
-
-  @override
-  String get errorReviewed => 'इस प्रविष्टि की समीक्षा हो चुकी है।';
-
-  @override
-  String get errorAlreadyApproved =>
-      'यह वाहन इस अभियान में पहले ही सत्यापित है। पहले दूसरी प्रविष्टि अस्वीकृत करें।';
-
-  @override
-  String get errorNotAllowedNow => 'यह अभी संभव नहीं है।';
-
-  @override
-  String get errorCampaignNotActive =>
-      'सुधार केवल सक्रिय अभियान में माँगा जा सकता है।';
 
   @override
   String get errorCampaignNotCompleted => 'पहले अभियान को पूर्ण करें।';
@@ -796,8 +642,23 @@ class L10nHi extends L10n {
 
   @override
   String get submitWithoutLocation =>
-      'इस फ़ोटो की लोकेशन दर्ज नहीं हुई है। अभी भेजने पर एडमिन इस एंट्री की जाँच करेंगे।';
+      'इस फ़ोटो की लोकेशन दर्ज नहीं हुई है। इसके बिना भेजें?';
 
   @override
   String get submitAnyway => 'फिर भी भेजें';
+
+  @override
+  String get vehiclesRegistered => 'दर्ज वाहन';
+
+  @override
+  String get removeVehicle => 'वाहन हटाएँ';
+
+  @override
+  String get errorAlreadyRegistered =>
+      'यह वाहन इस अभियान में पहले से दर्ज है। नंबर जाँचें।';
+
+  @override
+  String removeVehicleQuestion(String number) {
+    return 'वाहन $number हटाएँ? यह गिनती में नहीं रहेगा और इसका नंबर दोबारा दर्ज किया जा सकेगा।';
+  }
 }

@@ -6,18 +6,6 @@ abstract interface class _Wire {
   String get wire;
 }
 
-enum SubmissionStatus implements _Wire {
-  pending('PENDING'),
-  flagged('FLAGGED'),
-  needsCorrection('NEEDS_CORRECTION'),
-  approved('APPROVED'),
-  rejected('REJECTED');
-
-  const SubmissionStatus(this.wire);
-  @override
-  final String wire;
-}
-
 enum CampaignStatus implements _Wire {
   upcoming('UPCOMING'),
   active('ACTIVE'),
@@ -71,7 +59,6 @@ class Campaign {
       venue = j['venue'] as String,
       description = j['description'] as String?,
       status = _enumOf(CampaignStatus.values, j['status']),
-      confirmedAttendance = j['confirmedAttendance'] as int?,
       mandalCount = j['mandalCount'] as int? ?? 0,
       submissionCount = j['submissionCount'] as int? ?? 0,
       mandalIds = [for (final m in j['mandals'] as List? ?? const []) (m as Json)['id'] as String];
@@ -82,7 +69,6 @@ class Campaign {
   final String venue;
   final String? description;
   final CampaignStatus status;
-  final int? confirmedAttendance;
   final int mandalCount;
   final int submissionCount;
   final List<String> mandalIds;
@@ -208,11 +194,8 @@ class Submission {
   Submission.fromJson(Json j)
     : id = j['id'] as String,
       registrationNumber = j['registrationNumber'] as String,
-      status = _enumOf(SubmissionStatus.values, j['status']),
       flags = (j['flags'] as List).cast<String>(),
-      reviewNote = j['reviewNote'] as String?,
       reportedPassengers = j['reportedPassengers'] as int?,
-      expectedOccupancy = j['expectedOccupancy'] as int,
       remarks = j['remarks'] as String?,
       version = j['version'] as int,
       createdAt = DateTime.parse(j['createdAt'] as String).toLocal(),
@@ -230,16 +213,12 @@ class Submission {
         final Json location => CapturedLocation.fromJson(location),
         _ => null,
       },
-      matches = [for (final m in j['matches'] as List? ?? const []) Submission.fromJson(m as Json)],
       history = [for (final h in j['history'] as List? ?? const []) HistoryItem.fromJson(h as Json)];
 
   final String id;
   final String registrationNumber;
-  final SubmissionStatus status;
   final List<String> flags;
-  final String? reviewNote;
   final int? reportedPassengers;
-  final int expectedOccupancy;
   final String? remarks;
   final int version;
   final DateTime createdAt;
@@ -258,73 +237,22 @@ class Submission {
   /// The server's clock.
   final DateTime? photoSubmittedAt;
   final CapturedLocation? photoLocation;
-  final List<Submission> matches;
   final List<HistoryItem> history;
 
   bool get hasPhotoWarning => flags.any(_photoWarnings.contains);
-
-  bool get canBeCorrectedByOwner =>
-      campaignActive && status != SubmissionStatus.approved && status != SubmissionStatus.rejected;
 }
 
-class Counts {
-  Counts.fromJson(Json j)
-    : submitted = j['submitted'] as int,
-      verified = j['verified'] as int,
-      pending = j['pending'] as int,
-      flagged = j['flagged'] as int,
-      rejected = j['rejected'] as int;
+/// The home page: how many vehicles are registered, and by whom.
+class CampaignSummary {
+  CampaignSummary.fromJson(Json j)
+    : vehicles = j['vehicles'] as int,
+      presidents = [
+        for (final p in j['presidents'] as List)
+          (name: (p as Json)['name'] as String, vehicles: p['vehicles'] as int),
+      ];
 
-  final int submitted;
-  final int verified;
-  final int pending;
-  final int flagged;
-  final int rejected;
-}
+  final int vehicles;
 
-class ReportRow {
-  ReportRow.fromJson(Json j, String key)
-    : name = LocalName.fromJson(j[key] as Json),
-      presidentName = j['presidentName'] as String?,
-      counts = Counts.fromJson(j),
-      estimatedAttendance = j['estimatedAttendance'] as int;
-
-  final LocalName name;
-  final String? presidentName;
-  final Counts counts;
-  final int estimatedAttendance;
-}
-
-class Dashboard {
-  Dashboard.fromJson(Json j)
-    : totals = Counts.fromJson(j['totals'] as Json),
-      participatingMandals = (j['totals'] as Json)['participatingMandals'] as int,
-      assignedMandals = (j['totals'] as Json)['assignedMandals'] as int,
-      estimated = (j['attendance'] as Json)['estimated'] as int,
-      reportedPassengers = (j['attendance'] as Json)['reportedPassengers'] as int,
-      defaultEstimate = (j['attendance'] as Json)['defaultEstimate'] as int,
-      confirmed = (j['attendance'] as Json)['confirmed'] as int?,
-      mandals = [for (final m in j['mandals'] as List) ReportRow.fromJson(m as Json, 'mandal')],
-      vehicleTypes = [for (final v in j['vehicleTypes'] as List) ReportRow.fromJson(v as Json, 'vehicleType')],
-      recent = [for (final s in j['recent'] as List) Submission.fromJson(s as Json)];
-
-  final Counts totals;
-  final int participatingMandals;
-  final int assignedMandals;
-  final int estimated;
-  final int reportedPassengers;
-  final int defaultEstimate;
-  final int? confirmed;
-  final List<ReportRow> mandals;
-  final List<ReportRow> vehicleTypes;
-  final List<Submission> recent;
-}
-
-class HomeSummary {
-  HomeSummary.fromJson(Json j)
-    : totals = Counts.fromJson(j['totals'] as Json),
-      recent = [for (final s in j['recent'] as List) Submission.fromJson(s as Json)];
-
-  final Counts totals;
-  final List<Submission> recent;
+  /// Most vehicles first.
+  final List<({String name, int vehicles})> presidents;
 }

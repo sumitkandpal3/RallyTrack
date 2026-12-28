@@ -13,8 +13,6 @@ class SubmissionList extends ConsumerStatefulWidget {
   const SubmissionList({
     super.key,
     this.campaignId,
-    this.mandalId,
-    this.status,
     this.search,
     this.photoWarning = false,
     this.showMandal = false,
@@ -22,8 +20,6 @@ class SubmissionList extends ConsumerStatefulWidget {
   });
 
   final String? campaignId;
-  final String? mandalId;
-  final SubmissionStatus? status;
   final String? search;
 
   /// Only entries whose photograph has a location or time warning.
@@ -33,8 +29,6 @@ class SubmissionList extends ConsumerStatefulWidget {
 
   Json get _query => {
     'campaignId': campaignId,
-    'mandalId': mandalId,
-    'status': status?.wire,
     'search': search,
     if (photoWarning) 'photoWarning': true,
     'pageSize': 25,
@@ -170,33 +164,4 @@ class _SubmissionListState extends ConsumerState<SubmissionList> {
       child: Center(child: CircularProgressIndicator()),
     );
   }
-}
-
-/// Status chips above a list. Null means every status.
-class StatusFilter extends StatelessWidget {
-  const StatusFilter({super.key, required this.value, required this.onChanged, this.trailing});
-
-  final SubmissionStatus? value;
-  final ValueChanged<SubmissionStatus?> onChanged;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
-    child: Row(
-      children: [
-        for (final status in [null, ...SubmissionStatus.values])
-          Padding(
-            padding: const EdgeInsets.only(right: Gap.s),
-            child: ChoiceChip(
-              label: Text(status == null ? context.l.filterAll : statusStyle(context.l, status).label),
-              selected: value == status,
-              onSelected: (_) => onChanged(status),
-            ),
-          ),
-        ?trailing,
-      ],
-    ),
-  );
 }

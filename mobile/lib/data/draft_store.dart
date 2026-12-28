@@ -25,6 +25,7 @@ class Draft {
       _location = j['location'] == null ? null : CapturedLocation.fromJson(j['location'] as Json),
       imageId = j['imageId'] as String?,
       registration = j['registration'] as String? ?? '',
+      plateRead = j['plateRead'] as String?,
       vehicleTypeId = j['vehicleTypeId'] as String?,
       passengers = j['passengers'] as String? ?? '',
       remarks = j['remarks'] as String? ?? '';
@@ -46,14 +47,20 @@ class Draft {
   /// Set once the photograph is on the server, so a retry sends only the form.
   String? imageId;
   String registration = '';
+
+  /// The number read from the photograph, to tell it apart from a typed one.
+  String? plateRead;
   String? vehicleTypeId;
   String passengers = '';
   String remarks = '';
 
   bool get isEmpty => photoFile == null && registration.isEmpty && passengers.isEmpty && remarks.isEmpty;
 
-  /// A new photograph always starts without a location: the old one is not its own.
+  /// A new photograph always starts without a location or a number read from the
+  /// old one: they are not its own. A number the person typed stays.
   void replacePhoto(String? file, {DateTime? capturedAt}) {
+    if (registration == plateRead) registration = '';
+    plateRead = null;
     photoFile = file;
     this.capturedAt = capturedAt;
     location = null;
@@ -101,6 +108,7 @@ class Draft {
     'location': _location?.toJson(),
     'imageId': imageId,
     'registration': registration,
+    'plateRead': plateRead,
     'vehicleTypeId': vehicleTypeId,
     'passengers': passengers,
     'remarks': remarks,

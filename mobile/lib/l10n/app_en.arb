@@ -13,59 +13,17 @@
   "navHome": "Home",
   "navMyVehicles": "My Vehicles",
   "navProfile": "Profile",
-  "navDashboard": "Dashboard",
   "navCampaigns": "Campaigns",
   "navVehicles": "Vehicles",
   "navManagement": "Management",
-  "greeting": "Namaste, {name}",
-  "@greeting": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "mandalLabel": "Mandal",
-  "mandalNamed": "Mandal: {name}",
-  "@mandalNamed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "campaign": "Campaign",
   "chooseCampaign": "Choose campaign",
   "noActiveCampaign": "No active campaign",
   "noActiveCampaignHelp": "You can add vehicles once the administrator starts a campaign for your mandal.",
   "addVehicle": "Add Vehicle",
-  "recentEntries": "Recent entries",
   "noEntries": "No vehicles yet",
-  "noEntriesHelp": "Tap Add Vehicle to register the first one.",
   "noResults": "Nothing found",
-  "statSubmitted": "Submitted",
-  "statVerified": "Verified",
-  "statPending": "Pending",
-  "statFlagged": "To check",
-  "statRejected": "Rejected",
-  "statMandals": "Mandals taking part",
-  "mandalsOf": "{count} of {total}",
-  "@mandalsOf": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "statusPending": "Pending",
-  "statusFlagged": "Under check",
-  "statusNeedsCorrection": "Correction needed",
-  "statusApproved": "Verified",
-  "statusRejected": "Rejected",
-  "filterAll": "All",
   "flagDuplicateRegistration": "This vehicle number is already registered in this campaign.",
   "flagDuplicatePhoto": "The same photograph was used for another vehicle.",
   "flagUnusualRegistration": "The vehicle number has an unusual format.",
@@ -83,6 +41,9 @@
   "registrationNumber": "Vehicle number",
   "registrationHint": "UK04AB1234",
   "registrationInvalid": "Enter a valid vehicle number, such as UK04AB1234.",
+  "plateReading": "Reading the number plate…",
+  "plateCheck": "Read from the photograph. Check it, and correct it if needed.",
+  "plateUnreadable": "The number could not be read. Type it, or retake the photograph.",
   "vehicleType": "Vehicle type",
   "vehicleTypeRequired": "Choose the vehicle type.",
   "passengers": "Passengers (optional)",
@@ -104,8 +65,7 @@
   "draftContinue": "Continue",
   "discardDraft": "Discard",
   "discardDraftQuestion": "Discard this unsent entry?",
-  "submittedTitle": "Vehicle submitted",
-  "submittedFlagged": "Submitted. The administrator will check it.",
+  "submittedTitle": "Vehicle registered",
   "addAnother": "Add Another Vehicle",
   "goHome": "Go to Home",
   "alreadyReceived": "This entry was already received with earlier details. Open it to make corrections.",
@@ -113,15 +73,12 @@
   "correctEntry": "Correct entry",
   "sendCorrection": "Send correction",
   "correctionSent": "Correction sent",
-  "adminNote": "Message from the administrator",
   "vehicleDetails": "Vehicle details",
   "reportedPassengers": "Reported passengers",
   "notReported": "Not reported",
-  "expectedOccupancy": "Expected occupancy (estimate)",
   "submittedBy": "Submitted by",
   "submittedAt": "Submitted at",
   "remarksLabel": "Remarks",
-  "matchesTitle": "Other entries with this vehicle number",
   "historyTitle": "History",
   "historyBy": "{name}, {time}",
   "@historyBy": {
@@ -137,56 +94,11 @@
   "actionSubmitted": "Submitted",
   "actionCorrected": "Corrected",
   "actionApproved": "Approved",
-  "actionRejected": "Rejected",
+  "actionRejected": "Removed",
   "actionCorrectionRequested": "Correction requested",
   "actionAutoFlagged": "Marked as duplicate because another entry was approved",
-  "approve": "Approve",
-  "reject": "Reject",
-  "requestCorrection": "Ask for correction",
-  "reason": "Reason",
-  "reasonRequired": "Write a reason.",
-  "approveQuestion": "Does the photograph match vehicle number {number}?",
-  "@approveQuestion": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "approveFlagged": "This entry needs attention. Check these points before approving:",
   "correctNumber": "Correct number or type",
-  "allCampaigns": "All campaigns",
-  "attendance": "Attendance",
-  "attendanceEstimated": "Estimated",
-  "attendanceReported": "Reported by mandal presidents",
-  "attendanceDefault": "Estimated from vehicle type",
-  "attendanceConfirmed": "Confirmed at the event",
-  "attendanceNotRecorded": "Not recorded",
-  "attendanceNote": "Verified vehicles only. An estimate is not proof of actual attendance.",
-  "vehiclesByType": "Vehicles by type",
-  "chartVerified": "Verified",
-  "chartOther": "Not verified",
-  "chartValue": "{verified} of {total}",
-  "@chartValue": {
-    "placeholders": {
-      "verified": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "byMandal": "By mandal",
   "noPresident": "No president",
-  "estimatedShort": "Estimated attendance: {count}",
-  "@estimatedShort": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "noCampaigns": "No campaigns yet",
   "noCampaignsHelp": "Create a campaign to start collecting vehicles.",
   "newCampaign": "New campaign",
@@ -210,8 +122,6 @@
       }
     }
   },
-  "confirmedAttendance": "Confirmed attendance (optional)",
-  "confirmedAttendanceHelp": "Enter the actual count after the event.",
   "campaignSummary": "{mandals} mandals, {vehicles} vehicles",
   "@campaignSummary": {
     "placeholders": {
@@ -257,7 +167,7 @@
   "newVehicleType": "New vehicle type",
   "editVehicleType": "Edit vehicle type",
   "occupancyField": "Expected passengers",
-  "occupancyHelp": "Used only to estimate attendance. A change applies to campaigns that are not completed.",
+  "occupancyHelp": "Used only to notice an unusually high passenger count.",
   "occupancyValue": "Expected passengers: {count}",
   "@occupancyValue": {
     "placeholders": {
@@ -287,10 +197,6 @@
   "errorCampaignClosed": "This campaign is not open for your mandal.",
   "errorPhoto": "This photograph cannot be used. Take it again.",
   "errorStale": "This entry has changed. Check the latest details and try again.",
-  "errorReviewed": "This entry has already been reviewed.",
-  "errorAlreadyApproved": "This vehicle is already approved in this campaign. Reject the other entry first.",
-  "errorNotAllowedNow": "This is not possible right now.",
-  "errorCampaignNotActive": "Corrections can be requested only while the campaign is active.",
   "errorCampaignNotCompleted": "Complete the campaign first.",
   "errorNameMismatch": "The name does not match.",
   "errorMandalExists": "A mandal with this name already exists.",
@@ -347,6 +253,17 @@
   "locationMocked": "The phone reports that an app is supplying its location. Turn that app off and try again.",
   "locationExpired": "Too much time has passed to record the location of this photograph. Retake the photograph to record it.",
   "locationRetry": "Get location",
-  "submitWithoutLocation": "The location of this photograph is not recorded. If you submit now, the administrator will check the entry.",
-  "submitAnyway": "Submit anyway"
+  "submitWithoutLocation": "The location of this photograph is not recorded. Submit without it?",
+  "submitAnyway": "Submit anyway",
+  "vehiclesRegistered": "Vehicles registered",
+  "removeVehicle": "Remove vehicle",
+  "errorAlreadyRegistered": "This vehicle is already registered in this campaign. Check the number.",
+  "removeVehicleQuestion": "Remove vehicle {number}? It will no longer be counted, and its number can be registered again.",
+  "@removeVehicleQuestion": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  }
 }

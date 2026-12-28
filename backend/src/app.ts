@@ -13,10 +13,10 @@ import { guard, type RouteDefinition, toHandler } from './http/route.ts';
 import { logger } from './logger.ts';
 import { authRoutes } from './modules/auth.ts';
 import { campaignRoutes } from './modules/campaigns.ts';
-import { dashboardRoutes } from './modules/dashboard.ts';
 import { imageRoutes } from './modules/images.ts';
 import { managementRoutes } from './modules/management.ts';
 import { submissionRoutes } from './modules/submissions.ts';
+import { summaryRoutes } from './modules/summary.ts';
 
 /** Turns known library errors into API errors; anything else stays a 500. */
 function toApiError(error: unknown): ApiError | null {
@@ -43,7 +43,7 @@ export function createApp(): Express {
     ...campaignRoutes,
     ...imageRoutes,
     ...submissionRoutes,
-    ...dashboardRoutes,
+    ...summaryRoutes,
   ];
 
   app.disable('x-powered-by');

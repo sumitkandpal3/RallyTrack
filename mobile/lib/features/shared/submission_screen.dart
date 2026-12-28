@@ -43,8 +43,8 @@ class SubmissionScreen extends ConsumerWidget {
       bottomNavigationBar: item == null
           ? null
           : user.isAdmin
-          ? _ReviewBar(item)
-          : item.canBeCorrectedByOwner
+          ? _RemoveBar(item)
+          : item.campaignActive
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(Gap.l),
@@ -87,33 +87,17 @@ class _Details extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Gap.l),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          runSpacing: Gap.s,
-          children: [
-            Text(
-              item.registrationNumber,
-              style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 1.5),
-            ),
-            StatusTag(statusStyle(l, item.status)),
-          ],
+        Text(
+          item.registrationNumber,
+          style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 1.5),
         ),
-        if (item.flags.isNotEmpty) ...[
+        if (isAdmin && item.flags.isNotEmpty) ...[
           const SizedBox(height: Gap.m),
           Notice(
-            tone: switch (item.status) {
-              SubmissionStatus.approved => Tone.neutral,
-              SubmissionStatus.pending => Tone.waiting,
-              _ => Tone.bad,
-            },
-            icon: Icons.flag_rounded,
+            tone: Tone.waiting,
+            icon: Icons.info_outline_rounded,
             lines: [for (final flag in item.flags) flagText(l, flag)],
           ),
-        ],
-        if (item.reviewNote != null) ...[
-          const SizedBox(height: Gap.m),
-          Notice(tone: Tone.waiting, icon: Icons.message_rounded, title: l.adminNote, lines: [item.reviewNote!]),
         ],
         const SizedBox(height: Gap.m),
         Card(
@@ -123,7 +107,6 @@ class _Details extends StatelessWidget {
               children: [
                 InfoRow(l.vehicleType, context.nameOf(item.vehicleType)),
                 InfoRow(l.reportedPassengers, item.reportedPassengers?.toString() ?? l.notReported),
-                if (isAdmin) InfoRow(l.expectedOccupancy, '${item.expectedOccupancy}'),
                 InfoRow(l.mandalLabel, context.nameOf(item.mandal)),
                 InfoRow(l.campaign, item.campaignName),
                 if (isAdmin) InfoRow(l.submittedBy, item.submittedByName),
@@ -136,15 +119,6 @@ class _Details extends StatelessWidget {
         if (item.photoId != null) ...[
           SectionTitle(l.photoEvidence),
           _PhotoEvidence(item, isAdmin: isAdmin),
-        ],
-        if (item.matches.isNotEmpty) ...[
-          SectionTitle(l.matchesTitle),
-          for (final match in item.matches)
-            SubmissionCard(
-              match,
-              showMandal: true,
-              onTap: () => context.open<void>(SubmissionScreen(id: match.id)),
-            ),
         ],
         if (item.history.isNotEmpty) ...[
           SectionTitle(l.historyTitle),
@@ -257,133 +231,46 @@ class _PhotoScreen extends StatelessWidget {
   );
 }
 
-class _ReviewBar extends ConsumerWidget {
-  const _ReviewBar(this.item);
+/// For an entry that should not be there. Its number can then be registered again.
+class _RemoveBar extends ConsumerWidget {
+  const _RemoveBar(this.item);
   final Submission item;
 
-  Future<void> _decide(BuildContext context, WidgetRef ref, String action, {String? note}) async {
+  Future<void> _remove(BuildContext context, WidgetRef ref) async {
+    final l = context.l;
+    if (!await confirm(
+      context,
+      message: l.removeVehicleQuestion(item.registrationNumber),
+      action: l.removeVehicle,
+      danger: true,
+    )) {
+      return;
+    }
+    final revision = ref.read(revisionProvider.notifier);
     try {
-      await ref.read(apiProvider).post('/submissions/${item.id}/$action', {'version': item.version, 'note': note});
-      if (context.mounted) context.notify(context.l.saved);
+      await ref.read(apiProvider).delete('/submissions/${item.id}', {'version': item.version});
+      if (context.mounted) {
+        context.notify(l.saved);
+        Navigator.pop(context);
+      }
     } catch (e) {
-      if (context.mounted) context.notify(ApiFailure.from(e).message(context.l));
+      if (context.mounted) context.notify(ApiFailure.from(e).message(l));
     }
     // Also after a failure: someone else may have changed the entry.
-    ref.read(revisionProvider.notifier).bump();
-  }
-
-  Future<void> _approve(BuildContext context, WidgetRef ref) async {
-    final l = context.l;
-    final undecided = item.status == SubmissionStatus.flagged || item.status == SubmissionStatus.pending;
-    final concerns = undecided && item.flags.isNotEmpty
-        ? '${l.approveFlagged}\n${item.flags.map((f) => '• ${flagText(l, f)}').join('\n')}\n\n'
-        : '';
-    final yes = await confirm(
-      context,
-      message: '$concerns${l.approveQuestion(item.registrationNumber)}',
-      action: l.approve,
-    );
-    if (yes && context.mounted) await _decide(context, ref, 'approve');
-  }
-
-  Future<void> _withReason(BuildContext context, WidgetRef ref, String action, String label) async {
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (_) => _ReasonDialog(action: label, danger: action == 'reject'),
-    );
-    if (reason != null && context.mounted) await _decide(context, ref, action, note: reason);
+    revision.bump();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l;
-    final open = item.status == SubmissionStatus.pending || item.status == SubmissionStatus.flagged;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.l),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                if (item.status != SubmissionStatus.rejected)
-                  Expanded(
-                    child: BusyButton(
-                      label: l.reject,
-                      icon: Icons.close_rounded,
-                      color: AppColors.red,
-                      onPressed: () => _withReason(context, ref, 'reject', l.reject),
-                    ),
-                  ),
-                if (item.status != SubmissionStatus.rejected && item.status != SubmissionStatus.approved)
-                  const SizedBox(width: Gap.m),
-                if (item.status != SubmissionStatus.approved)
-                  Expanded(
-                    child: BusyButton(
-                      label: l.approve,
-                      color: AppColors.green,
-                      onPressed: () => _approve(context, ref),
-                    ),
-                  ),
-              ],
-            ),
-            if (open && item.campaignActive)
-              TextButton.icon(
-                onPressed: () => _withReason(context, ref, 'request-correction', l.requestCorrection),
-                icon: const Icon(Icons.edit_rounded),
-                label: Text(l.requestCorrection),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({required this.action, required this.danger});
-  final String action;
-  final bool danger;
-
-  @override
-  State<_ReasonDialog> createState() => _ReasonDialogState();
-}
-
-class _ReasonDialogState extends State<_ReasonDialog> {
-  final _form = GlobalKey<FormState>();
-  final _reason = TextEditingController();
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.action),
-    content: Form(
-      key: _form,
-      child: TextFormField(
-        controller: _reason,
-        autofocus: true,
-        maxLines: 3,
-        maxLength: 500,
-        validator: (v) => (v ?? '').trim().isEmpty ? context.l.reasonRequired : null,
-        decoration: InputDecoration(labelText: context.l.reason, counterText: ''),
+  Widget build(BuildContext context, WidgetRef ref) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.l),
+      child: BusyButton(
+        label: context.l.removeVehicle,
+        icon: Icons.delete_outline_rounded,
+        color: AppColors.red,
+        onPressed: () => _remove(context, ref),
       ),
     ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
-      FilledButton(
-        style: widget.danger ? FilledButton.styleFrom(backgroundColor: AppColors.red) : null,
-        onPressed: () {
-          if (_form.currentState!.validate()) Navigator.pop(context, _reason.text.trim());
-        },
-        child: Text(widget.action),
-      ),
-    ],
   );
 }
 

@@ -98,15 +98,13 @@ Map<String, Object?> sessionJson(int n, {bool admin = false}) => {
 
 Map<String, Object?> submissionJson({
   String id = 's1',
-  String status = 'PENDING',
   List<String> flags = const [],
   String number = 'UK04AB1234',
 }) => {
   'id': id,
   'registrationNumber': number,
-  'status': status,
+  'status': 'APPROVED',
   'flags': flags,
-  'reviewNote': null,
   'reportedPassengers': 7,
   'expectedOccupancy': 6,
   'remarks': null,
@@ -138,7 +136,14 @@ Map<String, Object?> photoJson({Map<String, Object?>? location = locationJson}) 
   'location': location,
 };
 
-const countsJson = {'submitted': 12, 'verified': 7, 'pending': 3, 'flagged': 1, 'rejected': 1};
+const summaryJson = {
+  'vehicles': 12,
+  'presidents': [
+    {'name': 'Sunita', 'vehicles': 8},
+    {'name': 'Ramesh', 'vehicles': 4},
+    {'name': 'Mohan', 'vehicles': 0},
+  ],
+};
 const campaignJson = {
   'id': 'c1',
   'name': 'Jan Sabha',

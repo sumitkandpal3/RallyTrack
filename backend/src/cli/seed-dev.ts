@@ -3,8 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { config } from '../config.ts';
 import { db } from '../db.ts';
-import type { SubmissionFlag, SubmissionStatus } from '../generated/prisma/enums.ts';
-import { statusFor } from '../lib/evidence.ts';
+import type { SubmissionFlag } from '../generated/prisma/enums.ts';
 import { hashPassword } from '../lib/password.ts';
 import { processPhoto } from '../lib/photo.ts';
 import { parseRegistration } from '../lib/registration.ts';
@@ -20,7 +19,7 @@ const password = process.env.SEED_PASSWORD ?? randomBytes(6).toString('base64url
 const passwordHash = await hashPassword(password);
 await prepareStorage();
 
-const admin = await db.user.create({
+await db.user.create({
   data: { name: 'Anita Verma', username: 'admin', passwordHash, role: 'ADMIN' },
 });
 
@@ -79,27 +78,22 @@ const places = [
   { latitude: 29.0696, longitude: 79.5195, address: 'Lalkuan, Uttarakhand 262402' },
 ];
 
-const entries: [number, string, string, number | null, SubmissionStatus, SubmissionFlag[]][] = [
-  [0, 'UK04AB1234', 'BOLERO', 7, 'APPROVED', []],
-  [0, 'UK04CD5678', 'BOLERO', null, 'APPROVED', []],
-  [0, 'UK04EF9012', 'SCORPIO', 6, 'PENDING', []],
-  [0, 'UK04PA3344', 'BUS', 45, 'APPROVED', []],
-  [1, 'UK19AB2211', 'INNOVA', null, 'APPROVED', []],
-  [1, 'UK04AB1234', 'BOLERO', 7, 'FLAGGED', ['DUPLICATE_REGISTRATION']],
-  [1, 'UK19TA7788', 'TEMPO_TRAVELLER', 14, 'PENDING', []],
-  [2, 'UK04GH4455', 'BOLERO', null, 'REJECTED', []],
-  [2, 'UK04JK6677', 'SCORPIO', 5, 'NEEDS_CORRECTION', []],
-  [2, 'UK04LM8899', 'HATCHBACK_SEDAN', 4, 'APPROVED', []],
+const entries: [number, string, string, number | null][] = [
+  [0, 'UK04AB1234', 'BOLERO', 7],
+  [0, 'UK04CD5678', 'BOLERO', null],
+  [0, 'UK04EF9012', 'SCORPIO', 6],
+  [0, 'UK04PA3344', 'BUS', 45],
+  [0, 'UK04PA7788', 'MINI_BUS', 20],
+  [1, 'UK19AB2211', 'INNOVA', null],
+  [1, 'UK19TA7788', 'TEMPO_TRAVELLER', 14],
+  [2, 'UK04GH4455', 'BOLERO', null],
+  [2, 'UK04JK6677', 'SCORPIO', 5],
+  [2, 'UK04LM8899', 'HATCHBACK_SEDAN', 4],
 ];
 const colours = ['#f4f4f4', '#8a2f2f', '#2f4a8a', '#d9a441', '#4d6b57'];
-const notes: Partial<Record<SubmissionStatus, string>> = {
-  REJECTED: 'The photograph shows a different vehicle.',
-  NEEDS_CORRECTION: 'The number plate is not readable. Take the photograph again.',
-};
 
-for (const [i, [person, number, typeCode, reportedPassengers, status, entryFlags]] of entries.entries()) {
+for (const [i, [person, number, typeCode, reportedPassengers]] of entries.entries()) {
   const odd = unusual[number];
-  const flags = [...entryFlags, ...(odd?.flags ?? [])];
   const owner = people[person];
   const type = types.get(typeCode);
   const registration = parseRegistration(number);
@@ -109,10 +103,8 @@ for (const [i, [person, number, typeCode, reportedPassengers, status, entryFlags
   const imageId = randomUUID();
   await saveImage(active.id, imageId, photo);
   const createdAt = new Date(Date.now() - (entries.length - i) * 17 * 60_000);
-  const first = statusFor(flags);
   const capturedAt = new Date(createdAt.getTime() - (odd?.minutesEarlier ?? 2) * 60_000);
   const place = places[person];
-  const reviewed = status !== first;
   await db.vehicleSubmission.create({
     data: {
       campaignId: active.id,
@@ -123,10 +115,7 @@ for (const [i, [person, number, typeCode, reportedPassengers, status, entryFlags
       registrationKey: registration.key,
       reportedPassengers,
       expectedOccupancy: type.expectedOccupancy,
-      status,
-      flags,
-      reviewNote: notes[status],
-      version: reviewed ? 2 : 1,
+      flags: odd?.flags ?? [],
       idempotencyKey: randomUUID(),
       requestHash: '0'.repeat(64),
       createdAt,
@@ -154,23 +143,7 @@ for (const [i, [person, number, typeCode, reportedPassengers, status, entryFlags
             : {}),
         },
       },
-      auditLogs: {
-        create: [
-          { actorId: owner.id, action: 'SUBMITTED', toStatus: first, createdAt },
-          ...(reviewed
-            ? [
-                {
-                  actorId: admin.id,
-                  action: status === 'NEEDS_CORRECTION' ? ('CORRECTION_REQUESTED' as const) : (status as 'APPROVED' | 'REJECTED'),
-                  fromStatus: first,
-                  toStatus: status,
-                  note: notes[status],
-                  createdAt: new Date(createdAt.getTime() + 5 * 60_000),
-                },
-              ]
-            : []),
-        ],
-      },
+      auditLogs: { create: { actorId: owner.id, action: 'SUBMITTED', toStatus: 'APPROVED', createdAt } },
     },
   });
 }

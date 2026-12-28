@@ -1,7 +1,7 @@
 name: rallytrack
 description: Campaign vehicle registration and verification.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.12.2
@@ -22,6 +22,7 @@ dependencies:
   uuid: ^4.7.0
   geolocator: ^14.2.0
   geocoding: ^5.1.0
+  google_mlkit_text_recognition: ^1.0.3
 
 dev_dependencies:
   flutter_test:

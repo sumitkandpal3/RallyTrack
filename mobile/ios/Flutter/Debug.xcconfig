@@ -1,1 +1,3 @@
 #include "Generated.xcconfig"
+// Number plate reading (ML Kit) keeps its classes in static libraries.
+OTHER_LDFLAGS = $(inherited) -ObjC -all_load

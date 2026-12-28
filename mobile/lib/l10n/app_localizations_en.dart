@@ -48,9 +48,6 @@ class L10nEn extends L10n {
   String get navProfile => 'Profile';
 
   @override
-  String get navDashboard => 'Dashboard';
-
-  @override
   String get navCampaigns => 'Campaigns';
 
   @override
@@ -60,17 +57,7 @@ class L10nEn extends L10n {
   String get navManagement => 'Management';
 
   @override
-  String greeting(String name) {
-    return 'Namaste, $name';
-  }
-
-  @override
   String get mandalLabel => 'Mandal';
-
-  @override
-  String mandalNamed(String name) {
-    return 'Mandal: $name';
-  }
 
   @override
   String get campaign => 'Campaign';
@@ -89,57 +76,10 @@ class L10nEn extends L10n {
   String get addVehicle => 'Add Vehicle';
 
   @override
-  String get recentEntries => 'Recent entries';
-
-  @override
   String get noEntries => 'No vehicles yet';
 
   @override
-  String get noEntriesHelp => 'Tap Add Vehicle to register the first one.';
-
-  @override
   String get noResults => 'Nothing found';
-
-  @override
-  String get statSubmitted => 'Submitted';
-
-  @override
-  String get statVerified => 'Verified';
-
-  @override
-  String get statPending => 'Pending';
-
-  @override
-  String get statFlagged => 'To check';
-
-  @override
-  String get statRejected => 'Rejected';
-
-  @override
-  String get statMandals => 'Mandals taking part';
-
-  @override
-  String mandalsOf(int count, int total) {
-    return '$count of $total';
-  }
-
-  @override
-  String get statusPending => 'Pending';
-
-  @override
-  String get statusFlagged => 'Under check';
-
-  @override
-  String get statusNeedsCorrection => 'Correction needed';
-
-  @override
-  String get statusApproved => 'Verified';
-
-  @override
-  String get statusRejected => 'Rejected';
-
-  @override
-  String get filterAll => 'All';
 
   @override
   String get flagDuplicateRegistration =>
@@ -201,6 +141,17 @@ class L10nEn extends L10n {
       'Enter a valid vehicle number, such as UK04AB1234.';
 
   @override
+  String get plateReading => 'Reading the number plate…';
+
+  @override
+  String get plateCheck =>
+      'Read from the photograph. Check it, and correct it if needed.';
+
+  @override
+  String get plateUnreadable =>
+      'The number could not be read. Type it, or retake the photograph.';
+
+  @override
   String get vehicleType => 'Vehicle type';
 
   @override
@@ -246,10 +197,7 @@ class L10nEn extends L10n {
   String get discardDraftQuestion => 'Discard this unsent entry?';
 
   @override
-  String get submittedTitle => 'Vehicle submitted';
-
-  @override
-  String get submittedFlagged => 'Submitted. The administrator will check it.';
+  String get submittedTitle => 'Vehicle registered';
 
   @override
   String get addAnother => 'Add Another Vehicle';
@@ -274,9 +222,6 @@ class L10nEn extends L10n {
   String get correctionSent => 'Correction sent';
 
   @override
-  String get adminNote => 'Message from the administrator';
-
-  @override
   String get vehicleDetails => 'Vehicle details';
 
   @override
@@ -286,9 +231,6 @@ class L10nEn extends L10n {
   String get notReported => 'Not reported';
 
   @override
-  String get expectedOccupancy => 'Expected occupancy (estimate)';
-
-  @override
   String get submittedBy => 'Submitted by';
 
   @override
@@ -296,9 +238,6 @@ class L10nEn extends L10n {
 
   @override
   String get remarksLabel => 'Remarks';
-
-  @override
-  String get matchesTitle => 'Other entries with this vehicle number';
 
   @override
   String get historyTitle => 'History';
@@ -318,7 +257,7 @@ class L10nEn extends L10n {
   String get actionApproved => 'Approved';
 
   @override
-  String get actionRejected => 'Rejected';
+  String get actionRejected => 'Removed';
 
   @override
   String get actionCorrectionRequested => 'Correction requested';
@@ -328,81 +267,10 @@ class L10nEn extends L10n {
       'Marked as duplicate because another entry was approved';
 
   @override
-  String get approve => 'Approve';
-
-  @override
-  String get reject => 'Reject';
-
-  @override
-  String get requestCorrection => 'Ask for correction';
-
-  @override
-  String get reason => 'Reason';
-
-  @override
-  String get reasonRequired => 'Write a reason.';
-
-  @override
-  String approveQuestion(String number) {
-    return 'Does the photograph match vehicle number $number?';
-  }
-
-  @override
-  String get approveFlagged =>
-      'This entry needs attention. Check these points before approving:';
-
-  @override
   String get correctNumber => 'Correct number or type';
 
   @override
-  String get allCampaigns => 'All campaigns';
-
-  @override
-  String get attendance => 'Attendance';
-
-  @override
-  String get attendanceEstimated => 'Estimated';
-
-  @override
-  String get attendanceReported => 'Reported by mandal presidents';
-
-  @override
-  String get attendanceDefault => 'Estimated from vehicle type';
-
-  @override
-  String get attendanceConfirmed => 'Confirmed at the event';
-
-  @override
-  String get attendanceNotRecorded => 'Not recorded';
-
-  @override
-  String get attendanceNote =>
-      'Verified vehicles only. An estimate is not proof of actual attendance.';
-
-  @override
-  String get vehiclesByType => 'Vehicles by type';
-
-  @override
-  String get chartVerified => 'Verified';
-
-  @override
-  String get chartOther => 'Not verified';
-
-  @override
-  String chartValue(int verified, int total) {
-    return '$verified of $total';
-  }
-
-  @override
-  String get byMandal => 'By mandal';
-
-  @override
   String get noPresident => 'No president';
-
-  @override
-  String estimatedShort(int count) {
-    return 'Estimated attendance: $count';
-  }
 
   @override
   String get noCampaigns => 'No campaigns yet';
@@ -455,13 +323,6 @@ class L10nEn extends L10n {
   String selectedCount(int count) {
     return '$count selected';
   }
-
-  @override
-  String get confirmedAttendance => 'Confirmed attendance (optional)';
-
-  @override
-  String get confirmedAttendanceHelp =>
-      'Enter the actual count after the event.';
 
   @override
   String campaignSummary(int mandals, int vehicles) {
@@ -576,7 +437,7 @@ class L10nEn extends L10n {
 
   @override
   String get occupancyHelp =>
-      'Used only to estimate attendance. A change applies to campaigns that are not completed.';
+      'Used only to notice an unusually high passenger count.';
 
   @override
   String occupancyValue(int count) {
@@ -649,20 +510,6 @@ class L10nEn extends L10n {
   @override
   String get errorStale =>
       'This entry has changed. Check the latest details and try again.';
-
-  @override
-  String get errorReviewed => 'This entry has already been reviewed.';
-
-  @override
-  String get errorAlreadyApproved =>
-      'This vehicle is already approved in this campaign. Reject the other entry first.';
-
-  @override
-  String get errorNotAllowedNow => 'This is not possible right now.';
-
-  @override
-  String get errorCampaignNotActive =>
-      'Corrections can be requested only while the campaign is active.';
 
   @override
   String get errorCampaignNotCompleted => 'Complete the campaign first.';
@@ -800,8 +647,23 @@ class L10nEn extends L10n {
 
   @override
   String get submitWithoutLocation =>
-      'The location of this photograph is not recorded. If you submit now, the administrator will check the entry.';
+      'The location of this photograph is not recorded. Submit without it?';
 
   @override
   String get submitAnyway => 'Submit anyway';
+
+  @override
+  String get vehiclesRegistered => 'Vehicles registered';
+
+  @override
+  String get removeVehicle => 'Remove vehicle';
+
+  @override
+  String get errorAlreadyRegistered =>
+      'This vehicle is already registered in this campaign. Check the number.';
+
+  @override
+  String removeVehicleQuestion(String number) {
+    return 'Remove vehicle $number? It will no longer be counted, and its number can be registered again.';
+  }
 }

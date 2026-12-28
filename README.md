@@ -1,7 +1,7 @@
 # RallyTrack
 
-Campaign vehicle records: mandal presidents photograph and register vehicles, an
-administrator verifies them. Everything is stored on your own server.
+Campaign vehicle records: mandal presidents photograph and register vehicles. There is no
+approval step. Everything is stored on your own server.
 
 | Folder | Contents |
 |---|---|
@@ -15,51 +15,47 @@ Guides: [deployment and backups](infrastructure/DEPLOYMENT.md) · [app builds](m
 
 ## Rules worth knowing
 
-**Duplicates.** A vehicle number is compared across all mandals of a campaign, on the
-server. Spaces, hyphens and leading zeros do not matter: `UK4AB12` equals `UK04 AB 0012`.
-The first entry stays *Pending*, later ones become *Flagged* and are kept for review.
-A database lock and two unique indexes make this hold even when mandals submit at the same
-moment. A rejected entry no longer blocks the number. Other campaigns are independent.
+**Home page.** The number of registered vehicles, the number of mandal presidents, and one bar
+per president, for the campaign named at the top. Administrators and presidents see the same
+page, so presidents see each other's names and counts, but never each other's vehicles.
 
-**What else flags an entry.** The same photograph file used twice in a campaign, an unusual
-number format, or more than twice the expected passengers. A flag asks for attention; it
-proves nothing by itself.
+**Duplicates.** A vehicle can be registered once per campaign, across all mandals. A second
+attempt is refused with a message. Spaces, hyphens and leading zeros do not matter: `UK4AB12`
+equals `UK04 AB 0012`. A database lock and a unique index make this hold even when mandals
+submit at the same moment. Other campaigns are independent.
+
+**Corrections.** Presidents can correct their own entries while the campaign is active.
+Administrators can correct a number or vehicle type, or remove an entry. A removed entry is
+hidden, no longer counts, and frees its number; its record stays in the database (status
+`REJECTED`) until the campaign is deleted. Every change is kept in a history.
+
+**Notes for the administrator.** An entry shows a note when its photograph file was used
+twice, its number format is unusual, or it has more than twice the expected passengers. It is
+registered either way.
+
+**Number plates.** The app reads the vehicle number from the photograph on the phone itself,
+without a connection, and fills it in. The president checks it and can correct it; the number
+as submitted is the one checked for duplicates. If nothing can be read, it is typed as before.
 
 **Where and when a photograph was taken.** The app reads the phone's position once, right
 after a photograph is taken. It never follows the phone or runs in the background. The
 capture time comes from the phone, the submission time from the server, and they are stored
 separately. Times are shown in India's time zone.
 
-| Warning | When | Status of the entry |
-|---|---|---|
-| No location | Permission refused, location off, or no signal | Flagged |
-| Simulated location | Android or iOS says an app or software supplied it | Flagged |
-| Unreliable location | Wider than 100 m, or read over 5 minutes from the capture | Stays Pending |
-| Time gap | Submitted over 30 minutes after the capture, or the phone's clock is ahead | Stays Pending |
+| Warning | When |
+|---|---|
+| No location | Permission refused, location off, or no signal |
+| Simulated location | Android or iOS says an app or software supplied it |
+| Unreliable location | Wider than 100 m, or read over 5 minutes from the capture |
+| Time gap | Submitted over 30 minutes after the capture, or the phone's clock is ahead |
 
-The last two are common with weak signal or when an entry is sent later, so they are only
-shown. *Vehicles → Check place or time* lists every entry with one of these warnings. The
+Warnings are only notes, and the last two are common with weak signal or when an entry is sent
+later. *Vehicles → Check place or time* lists every entry with one of these warnings. The
 limits are in [evidence.ts](backend/src/lib/evidence.ts). A phone's clock and position can
 be falsified without the system noticing: they support a decision and prove nothing.
 
 Only administrators and the person who took a photograph can see its location, and only by
 opening the entry. Lists never contain coordinates.
-
-**Statuses.** Pending, Flagged, Needs correction, Approved, Rejected. Every change is kept
-in a history the administrator can read. Presidents can edit an entry until it is reviewed.
-
-**Attendance** counts approved vehicles only, and keeps three figures apart:
-
-| Figure | Meaning |
-|---|---|
-| Reported | Entered by mandal presidents |
-| Estimated | The reported count, or the vehicle type's expected occupancy when there is none |
-| Confirmed | Typed in by an administrator after the event; never calculated |
-
-Photographs and duplicate checks help verification. They do not prove who attended.
-
-**Changing a vehicle type's expected occupancy** updates campaigns that are not completed.
-Completed campaigns keep their figures.
 
 **One active president per mandal.** Deactivate the old account before creating a new one.
 Administrator accounts exist only through the server's command line.
@@ -103,7 +99,7 @@ cd mobile  && flutter analyze && flutter test
 Edit `backend/prisma/schema.prisma`, then create a migration with
 `node --env-file=.env node_modules/.bin/prisma migrate dev --name <what-changed>`.
 Read the generated SQL before committing it: the partial unique indexes behind duplicate
-detection exist only in the first migration, and must never be dropped.
+detection exist only in the migration files, and must never be dropped.
 
 ## API
 

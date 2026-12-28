@@ -159,18 +159,6 @@ enum Tone {
   final Color tint;
 }
 
-({String label, Tone tone, IconData icon}) statusStyle(L10n l, SubmissionStatus status) => switch (status) {
-  SubmissionStatus.pending => (label: l.statusPending, tone: Tone.waiting, icon: Icons.schedule_rounded),
-  SubmissionStatus.needsCorrection => (
-    label: l.statusNeedsCorrection,
-    tone: Tone.waiting,
-    icon: Icons.edit_rounded,
-  ),
-  SubmissionStatus.flagged => (label: l.statusFlagged, tone: Tone.bad, icon: Icons.flag_rounded),
-  SubmissionStatus.approved => (label: l.statusApproved, tone: Tone.good, icon: Icons.check_circle_rounded),
-  SubmissionStatus.rejected => (label: l.statusRejected, tone: Tone.bad, icon: Icons.cancel_rounded),
-};
-
 ({String label, Tone tone, IconData icon}) campaignStyle(L10n l, CampaignStatus status) => switch (status) {
   CampaignStatus.upcoming => (label: l.campaignUpcoming, tone: Tone.waiting, icon: Icons.event_rounded),
   CampaignStatus.active => (label: l.campaignActive, tone: Tone.good, icon: Icons.play_circle_rounded),
@@ -214,66 +202,6 @@ class StatusTag extends StatelessWidget {
         ),
       ],
     ),
-  );
-}
-
-class StatCard extends StatelessWidget {
-  const StatCard({super.key, required this.label, required this.value, required this.icon, this.tone = Tone.neutral});
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Tone tone;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.l),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 20, color: tone.color),
-                const SizedBox(width: Gap.s),
-                Expanded(
-                  child: Text(value, style: context.text.titleLarge?.copyWith(fontSize: 24, height: 1.2)),
-                ),
-              ],
-            ),
-            const SizedBox(height: Gap.xs),
-            Text(label, style: context.text.bodySmall?.copyWith(color: AppColors.textMuted)),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// Two cards per row, each as tall as its text needs at any font size.
-class StatGrid extends StatelessWidget {
-  const StatGrid(this.cards, {super.key});
-  final List<StatCard> cards;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (var i = 0; i < cards.length; i += 2)
-        Padding(
-          padding: EdgeInsets.only(top: i == 0 ? 0 : Gap.m),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: cards[i]),
-                const SizedBox(width: Gap.m),
-                Expanded(child: i + 1 < cards.length ? cards[i + 1] : const SizedBox()),
-              ],
-            ),
-          ),
-        ),
-    ],
   );
 }
 
@@ -439,20 +367,14 @@ class SubmissionCard extends StatelessWidget {
                       if (item.reportedPassengers != null)
                         Text('${context.l.reportedPassengers}: ${item.reportedPassengers}', style: muted),
                       Text(context.dateTime(item.createdAt), style: muted),
-                      const SizedBox(height: Gap.s),
-                      Wrap(
-                        spacing: Gap.s,
-                        runSpacing: Gap.xs,
-                        children: [
-                          StatusTag(statusStyle(context.l, item.status)),
-                          if (showMandal && item.hasPhotoWarning)
-                            StatusTag((
-                              label: context.l.photoWarning,
-                              tone: Tone.waiting,
-                              icon: Icons.wrong_location_rounded,
-                            )),
-                        ],
-                      ),
+                      if (showMandal && item.hasPhotoWarning) ...[
+                        const SizedBox(height: Gap.s),
+                        StatusTag((
+                          label: context.l.photoWarning,
+                          tone: Tone.waiting,
+                          icon: Icons.wrong_location_rounded,
+                        )),
+                      ],
                     ],
                   ),
                 ),
@@ -488,38 +410,38 @@ class CampaignSelector extends ConsumerWidget {
           style: context.text.bodyMedium?.copyWith(color: Colors.white),
         ),
         trailing: canChange ? const Icon(Icons.expand_more_rounded) : null,
-        onTap: canChange ? () => _choose(context, ref) : null,
+        onTap: canChange ? () => chooseCampaign(context, ref, current, campaigns) : null,
       ),
     );
   }
+}
 
-  Future<void> _choose(BuildContext context, WidgetRef ref) async {
-    final id = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
-      builder: (context) => ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.only(bottom: Gap.xl),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
-            child: Text(context.l.chooseCampaign, style: context.text.titleLarge),
+Future<void> chooseCampaign(BuildContext context, WidgetRef ref, Campaign current, List<Campaign> campaigns) async {
+  final id = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+    builder: (context) => ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.only(bottom: Gap.xl),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
+          child: Text(context.l.chooseCampaign, style: context.text.titleLarge),
+        ),
+        for (final c in campaigns)
+          ListTile(
+            selected: c.id == current.id,
+            title: Text(c.name),
+            subtitle: Text('${context.date(c.date)} · ${c.venue}'),
+            trailing: StatusTag(campaignStyle(context.l, c.status)),
+            onTap: () => Navigator.pop(context, c.id),
           ),
-          for (final c in campaigns)
-            ListTile(
-              selected: c.id == current.id,
-              title: Text(c.name),
-              subtitle: Text('${context.date(c.date)} · ${c.venue}'),
-              trailing: StatusTag(campaignStyle(context.l, c.status)),
-              onTap: () => Navigator.pop(context, c.id),
-            ),
-        ],
-      ),
-    );
-    if (id != null) ref.read(chosenCampaignProvider.notifier).choose(id);
-  }
+      ],
+    ),
+  );
+  if (id != null) ref.read(chosenCampaignProvider.notifier).choose(id);
 }
 
 Future<bool> confirm(BuildContext context, {required String message, required String action, bool danger = false}) async {

@@ -21,15 +21,6 @@ export const EVIDENCE_FLAGS = [
   'CAPTURE_TIME_GAP',
 ] as const satisfies readonly SubmissionFlag[];
 
-/**
- * Shown to the administrator without holding the entry back. Weak signal and
- * photographs sent later from an area without network are ordinary here.
- */
-const ADVISORY: readonly SubmissionFlag[] = ['LOCATION_UNRELIABLE', 'CAPTURE_TIME_GAP'];
-
-export const statusFor = (flags: readonly SubmissionFlag[]): 'FLAGGED' | 'PENDING' =>
-  flags.some((flag) => !ADVISORY.includes(flag)) ? 'FLAGGED' : 'PENDING';
-
 /** Compares what the phone reported with the server's own time. Signs to look into, never proof. */
 export function evidenceFlags(photo: PhotoEvidence, submittedAt: Date): SubmissionFlag[] {
   // Taken before capture details were recorded: nothing to judge.

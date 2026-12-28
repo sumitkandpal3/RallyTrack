@@ -4,13 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/providers.dart';
 import 'core/theme.dart';
 import 'features/admin/campaigns_screen.dart';
-import 'features/admin/dashboard_screen.dart';
 import 'features/admin/management_screen.dart';
 import 'features/admin/vehicles_screen.dart';
 import 'features/auth/login_screen.dart';
-import 'features/president/home_screen.dart';
 import 'features/president/my_vehicles_screen.dart';
 import 'features/shared/account_screen.dart';
+import 'features/shared/home_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'widgets/common.dart';
 
@@ -62,7 +61,7 @@ class _TabsState extends State<_Tabs> {
     final l = context.l;
     final tabs = widget.isAdmin
         ? [
-            (l.navDashboard, Icons.dashboard_outlined, Icons.dashboard_rounded, const DashboardScreen()),
+            (l.navHome, Icons.home_outlined, Icons.home_rounded, const HomeScreen()),
             (l.navCampaigns, Icons.campaign_outlined, Icons.campaign_rounded, const CampaignsScreen()),
             (l.navVehicles, Icons.directions_car_outlined, Icons.directions_car_rounded, const VehiclesScreen()),
             (l.navManagement, Icons.tune_outlined, Icons.tune_rounded, const ManagementScreen()),

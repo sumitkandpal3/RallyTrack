@@ -152,8 +152,5 @@ export async function submitted(who: Session, campaignId: string, number: string
   return res.body.data as { id: string; version: number; status: string; flags: string[]; photo: { id: string } };
 }
 
-type Action = 'approve' | 'reject' | 'request-correction';
-export const decide = (who: Session, entry: { id: string; version: number }, action: Action, note?: string) =>
-  as(who)
-    .post(`/submissions/${entry.id}/${action}`)
-    .send({ version: entry.version, note: note ?? (action === 'approve' ? undefined : 'Reason') });
+export const remove = (who: Session, entry: { id: string; version: number }) =>
+  as(who).delete(`/submissions/${entry.id}?version=${entry.version}`);

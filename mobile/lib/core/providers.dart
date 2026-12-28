@@ -213,14 +213,9 @@ final vehicleTypesProvider = FutureProvider.autoDispose<List<VehicleType>>((ref)
   return list.map(VehicleType.fromJson).toList();
 });
 
-final homeSummaryProvider = FutureProvider.autoDispose.family<HomeSummary, String>(
+final summaryProvider = FutureProvider.autoDispose.family<CampaignSummary, String>(
   (ref, campaignId) async =>
-      HomeSummary.fromJson(await _live(ref).get('/campaigns/$campaignId/my-summary') as Json),
-);
-
-final dashboardProvider = FutureProvider.autoDispose.family<Dashboard, String>(
-  (ref, campaignId) async =>
-      Dashboard.fromJson(await _live(ref).get('/campaigns/$campaignId/dashboard') as Json),
+      CampaignSummary.fromJson(await _live(ref).get('/campaigns/$campaignId/summary') as Json),
 );
 
 final campaignDetailProvider = FutureProvider.autoDispose.family<Campaign, String>(

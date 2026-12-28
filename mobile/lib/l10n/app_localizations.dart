@@ -175,12 +175,6 @@ abstract class L10n {
   /// **'Profile'**
   String get navProfile;
 
-  /// No description provided for @navDashboard.
-  ///
-  /// In en, this message translates to:
-  /// **'Dashboard'**
-  String get navDashboard;
-
   /// No description provided for @navCampaigns.
   ///
   /// In en, this message translates to:
@@ -199,23 +193,11 @@ abstract class L10n {
   /// **'Management'**
   String get navManagement;
 
-  /// No description provided for @greeting.
-  ///
-  /// In en, this message translates to:
-  /// **'Namaste, {name}'**
-  String greeting(String name);
-
   /// No description provided for @mandalLabel.
   ///
   /// In en, this message translates to:
   /// **'Mandal'**
   String get mandalLabel;
-
-  /// No description provided for @mandalNamed.
-  ///
-  /// In en, this message translates to:
-  /// **'Mandal: {name}'**
-  String mandalNamed(String name);
 
   /// No description provided for @campaign.
   ///
@@ -247,107 +229,17 @@ abstract class L10n {
   /// **'Add Vehicle'**
   String get addVehicle;
 
-  /// No description provided for @recentEntries.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent entries'**
-  String get recentEntries;
-
   /// No description provided for @noEntries.
   ///
   /// In en, this message translates to:
   /// **'No vehicles yet'**
   String get noEntries;
 
-  /// No description provided for @noEntriesHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap Add Vehicle to register the first one.'**
-  String get noEntriesHelp;
-
   /// No description provided for @noResults.
   ///
   /// In en, this message translates to:
   /// **'Nothing found'**
   String get noResults;
-
-  /// No description provided for @statSubmitted.
-  ///
-  /// In en, this message translates to:
-  /// **'Submitted'**
-  String get statSubmitted;
-
-  /// No description provided for @statVerified.
-  ///
-  /// In en, this message translates to:
-  /// **'Verified'**
-  String get statVerified;
-
-  /// No description provided for @statPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Pending'**
-  String get statPending;
-
-  /// No description provided for @statFlagged.
-  ///
-  /// In en, this message translates to:
-  /// **'To check'**
-  String get statFlagged;
-
-  /// No description provided for @statRejected.
-  ///
-  /// In en, this message translates to:
-  /// **'Rejected'**
-  String get statRejected;
-
-  /// No description provided for @statMandals.
-  ///
-  /// In en, this message translates to:
-  /// **'Mandals taking part'**
-  String get statMandals;
-
-  /// No description provided for @mandalsOf.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} of {total}'**
-  String mandalsOf(int count, int total);
-
-  /// No description provided for @statusPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Pending'**
-  String get statusPending;
-
-  /// No description provided for @statusFlagged.
-  ///
-  /// In en, this message translates to:
-  /// **'Under check'**
-  String get statusFlagged;
-
-  /// No description provided for @statusNeedsCorrection.
-  ///
-  /// In en, this message translates to:
-  /// **'Correction needed'**
-  String get statusNeedsCorrection;
-
-  /// No description provided for @statusApproved.
-  ///
-  /// In en, this message translates to:
-  /// **'Verified'**
-  String get statusApproved;
-
-  /// No description provided for @statusRejected.
-  ///
-  /// In en, this message translates to:
-  /// **'Rejected'**
-  String get statusRejected;
-
-  /// No description provided for @filterAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get filterAll;
 
   /// No description provided for @flagDuplicateRegistration.
   ///
@@ -451,6 +343,24 @@ abstract class L10n {
   /// **'Enter a valid vehicle number, such as UK04AB1234.'**
   String get registrationInvalid;
 
+  /// No description provided for @plateReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the number plate…'**
+  String get plateReading;
+
+  /// No description provided for @plateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from the photograph. Check it, and correct it if needed.'**
+  String get plateCheck;
+
+  /// No description provided for @plateUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The number could not be read. Type it, or retake the photograph.'**
+  String get plateUnreadable;
+
   /// No description provided for @vehicleType.
   ///
   /// In en, this message translates to:
@@ -538,14 +448,8 @@ abstract class L10n {
   /// No description provided for @submittedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Vehicle submitted'**
+  /// **'Vehicle registered'**
   String get submittedTitle;
-
-  /// No description provided for @submittedFlagged.
-  ///
-  /// In en, this message translates to:
-  /// **'Submitted. The administrator will check it.'**
-  String get submittedFlagged;
 
   /// No description provided for @addAnother.
   ///
@@ -589,12 +493,6 @@ abstract class L10n {
   /// **'Correction sent'**
   String get correctionSent;
 
-  /// No description provided for @adminNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Message from the administrator'**
-  String get adminNote;
-
   /// No description provided for @vehicleDetails.
   ///
   /// In en, this message translates to:
@@ -613,12 +511,6 @@ abstract class L10n {
   /// **'Not reported'**
   String get notReported;
 
-  /// No description provided for @expectedOccupancy.
-  ///
-  /// In en, this message translates to:
-  /// **'Expected occupancy (estimate)'**
-  String get expectedOccupancy;
-
   /// No description provided for @submittedBy.
   ///
   /// In en, this message translates to:
@@ -636,12 +528,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Remarks'**
   String get remarksLabel;
-
-  /// No description provided for @matchesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Other entries with this vehicle number'**
-  String get matchesTitle;
 
   /// No description provided for @historyTitle.
   ///
@@ -676,7 +562,7 @@ abstract class L10n {
   /// No description provided for @actionRejected.
   ///
   /// In en, this message translates to:
-  /// **'Rejected'**
+  /// **'Removed'**
   String get actionRejected;
 
   /// No description provided for @actionCorrectionRequested.
@@ -691,143 +577,17 @@ abstract class L10n {
   /// **'Marked as duplicate because another entry was approved'**
   String get actionAutoFlagged;
 
-  /// No description provided for @approve.
-  ///
-  /// In en, this message translates to:
-  /// **'Approve'**
-  String get approve;
-
-  /// No description provided for @reject.
-  ///
-  /// In en, this message translates to:
-  /// **'Reject'**
-  String get reject;
-
-  /// No description provided for @requestCorrection.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask for correction'**
-  String get requestCorrection;
-
-  /// No description provided for @reason.
-  ///
-  /// In en, this message translates to:
-  /// **'Reason'**
-  String get reason;
-
-  /// No description provided for @reasonRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Write a reason.'**
-  String get reasonRequired;
-
-  /// No description provided for @approveQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Does the photograph match vehicle number {number}?'**
-  String approveQuestion(String number);
-
-  /// No description provided for @approveFlagged.
-  ///
-  /// In en, this message translates to:
-  /// **'This entry needs attention. Check these points before approving:'**
-  String get approveFlagged;
-
   /// No description provided for @correctNumber.
   ///
   /// In en, this message translates to:
   /// **'Correct number or type'**
   String get correctNumber;
 
-  /// No description provided for @allCampaigns.
-  ///
-  /// In en, this message translates to:
-  /// **'All campaigns'**
-  String get allCampaigns;
-
-  /// No description provided for @attendance.
-  ///
-  /// In en, this message translates to:
-  /// **'Attendance'**
-  String get attendance;
-
-  /// No description provided for @attendanceEstimated.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated'**
-  String get attendanceEstimated;
-
-  /// No description provided for @attendanceReported.
-  ///
-  /// In en, this message translates to:
-  /// **'Reported by mandal presidents'**
-  String get attendanceReported;
-
-  /// No description provided for @attendanceDefault.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated from vehicle type'**
-  String get attendanceDefault;
-
-  /// No description provided for @attendanceConfirmed.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirmed at the event'**
-  String get attendanceConfirmed;
-
-  /// No description provided for @attendanceNotRecorded.
-  ///
-  /// In en, this message translates to:
-  /// **'Not recorded'**
-  String get attendanceNotRecorded;
-
-  /// No description provided for @attendanceNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Verified vehicles only. An estimate is not proof of actual attendance.'**
-  String get attendanceNote;
-
-  /// No description provided for @vehiclesByType.
-  ///
-  /// In en, this message translates to:
-  /// **'Vehicles by type'**
-  String get vehiclesByType;
-
-  /// No description provided for @chartVerified.
-  ///
-  /// In en, this message translates to:
-  /// **'Verified'**
-  String get chartVerified;
-
-  /// No description provided for @chartOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Not verified'**
-  String get chartOther;
-
-  /// No description provided for @chartValue.
-  ///
-  /// In en, this message translates to:
-  /// **'{verified} of {total}'**
-  String chartValue(int verified, int total);
-
-  /// No description provided for @byMandal.
-  ///
-  /// In en, this message translates to:
-  /// **'By mandal'**
-  String get byMandal;
-
   /// No description provided for @noPresident.
   ///
   /// In en, this message translates to:
   /// **'No president'**
   String get noPresident;
-
-  /// No description provided for @estimatedShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated attendance: {count}'**
-  String estimatedShort(int count);
 
   /// No description provided for @noCampaigns.
   ///
@@ -924,18 +684,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{count} selected'**
   String selectedCount(int count);
-
-  /// No description provided for @confirmedAttendance.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirmed attendance (optional)'**
-  String get confirmedAttendance;
-
-  /// No description provided for @confirmedAttendanceHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the actual count after the event.'**
-  String get confirmedAttendanceHelp;
 
   /// No description provided for @campaignSummary.
   ///
@@ -1150,7 +898,7 @@ abstract class L10n {
   /// No description provided for @occupancyHelp.
   ///
   /// In en, this message translates to:
-  /// **'Used only to estimate attendance. A change applies to campaigns that are not completed.'**
+  /// **'Used only to notice an unusually high passenger count.'**
   String get occupancyHelp;
 
   /// No description provided for @occupancyValue.
@@ -1284,30 +1032,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'This entry has changed. Check the latest details and try again.'**
   String get errorStale;
-
-  /// No description provided for @errorReviewed.
-  ///
-  /// In en, this message translates to:
-  /// **'This entry has already been reviewed.'**
-  String get errorReviewed;
-
-  /// No description provided for @errorAlreadyApproved.
-  ///
-  /// In en, this message translates to:
-  /// **'This vehicle is already approved in this campaign. Reject the other entry first.'**
-  String get errorAlreadyApproved;
-
-  /// No description provided for @errorNotAllowedNow.
-  ///
-  /// In en, this message translates to:
-  /// **'This is not possible right now.'**
-  String get errorNotAllowedNow;
-
-  /// No description provided for @errorCampaignNotActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Corrections can be requested only while the campaign is active.'**
-  String get errorCampaignNotActive;
 
   /// No description provided for @errorCampaignNotCompleted.
   ///
@@ -1546,7 +1270,7 @@ abstract class L10n {
   /// No description provided for @submitWithoutLocation.
   ///
   /// In en, this message translates to:
-  /// **'The location of this photograph is not recorded. If you submit now, the administrator will check the entry.'**
+  /// **'The location of this photograph is not recorded. Submit without it?'**
   String get submitWithoutLocation;
 
   /// No description provided for @submitAnyway.
@@ -1554,6 +1278,30 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Submit anyway'**
   String get submitAnyway;
+
+  /// No description provided for @vehiclesRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicles registered'**
+  String get vehiclesRegistered;
+
+  /// No description provided for @removeVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove vehicle'**
+  String get removeVehicle;
+
+  /// No description provided for @errorAlreadyRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'This vehicle is already registered in this campaign. Check the number.'**
+  String get errorAlreadyRegistered;
+
+  /// No description provided for @removeVehicleQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove vehicle {number}? It will no longer be counted, and its number can be registered again.'**
+  String removeVehicleQuestion(String number);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

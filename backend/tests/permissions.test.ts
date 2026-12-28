@@ -55,9 +55,9 @@ describe('role permissions', () => {
   it('tells a president about a duplicate without revealing whose it is', async () => {
     await submitted(a, shared, 'UK04PA0002');
     const res = await submit(b, shared, 'UK04PA0002');
-    expect(res.body.data).toMatchObject({ status: 'FLAGGED', flags: ['DUPLICATE_REGISTRATION'] });
-    expect(res.body.data.matches).toBeUndefined();
-    expect(res.body.data.history).toBeUndefined();
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('VEHICLE_ALREADY_REGISTERED');
+    expect(res.body.error.details).toBeUndefined();
     expect(res.text).not.toContain(a.mandalId);
   });
 

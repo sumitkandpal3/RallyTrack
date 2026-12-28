@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../core/theme.dart';
-import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/submission_list.dart';
 
@@ -17,7 +16,6 @@ class VehiclesScreen extends ConsumerStatefulWidget {
 }
 
 class _VehiclesScreenState extends ConsumerState<VehiclesScreen> {
-  SubmissionStatus? _status;
   String _search = '';
   bool _photoWarning = false;
   Timer? _typing;
@@ -68,20 +66,21 @@ class _VehiclesScreenState extends ConsumerState<VehiclesScreen> {
                       ],
                     ),
                   ),
-                  StatusFilter(
-                    value: _status,
-                    onChanged: (s) => setState(() => _status = s),
-                    trailing: ChoiceChip(
-                      avatar: _photoWarning ? null : const Icon(Icons.wrong_location_rounded),
-                      label: Text(l.photoWarning),
-                      selected: _photoWarning,
-                      onSelected: (on) => setState(() => _photoWarning = on),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
+                      child: ChoiceChip(
+                        avatar: _photoWarning ? null : const Icon(Icons.wrong_location_rounded),
+                        label: Text(l.photoWarning),
+                        selected: _photoWarning,
+                        onSelected: (on) => setState(() => _photoWarning = on),
+                      ),
                     ),
                   ),
                   Expanded(
                     child: SubmissionList(
                       campaignId: campaign.id,
-                      status: _status,
                       search: _search,
                       photoWarning: _photoWarning,
                       showMandal: true,
